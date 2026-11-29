@@ -36,15 +36,15 @@ async function initDefaults(){
 }
 
 /* ---------- helpers ---------- */
-const titles={dashboard:"Overview",transactions:"Activity",budgets:"Plan",loans:"Plan",reports:"Reports",categories:"More",backup:"More"};
+const titles={dashboard:"Home",transactions:"Activity",loans:"Loans",budgets:"Goals",more:"More",categories:"Categories",backup:"Backup & settings",reports:"Reports"};
 // bottom-tab / sidebar buttons stay highlighted for every page in their group
-const groups={dashboard:["dashboard"],transactions:["transactions"],budgets:["budgets","loans"],reports:["reports"],categories:["categories","backup"]};
+const groups={more:["more","categories","backup","reports"]};
 function closeForms(){document.querySelectorAll(".formbox").forEach(f=>f.classList.add("hidden"))}
 function nav(v){
   if(!titles[v])v="dashboard";
   closeForms();
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===v));
-  document.querySelectorAll("[data-view]").forEach(x=>{const k=x.dataset.view;x.classList.toggle("active",x.closest(".seg")?k===v:(groups[k]||[k]).includes(v))});
+  document.querySelectorAll("[data-view]").forEach(x=>{const k=x.dataset.view;x.classList.toggle("active",x.closest("#mobileNav,#sideNav")?(groups[k]||[k]).includes(v):false)});
   $("viewTitle").textContent=titles[v];
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
   window.scrollTo({top:0});
@@ -83,7 +83,7 @@ async function renderAll(){
   const ord=n=>{const i=defaults.findIndex(d=>d[0].toLowerCase()===n.toLowerCase());return i<0?999:i};
   categories.sort((x,y)=>ord(x.name)-ord(y.name)||x.name.localeCompare(y.name));
   const [tx,goals,loans]=await Promise.all([all("transactions"),all("goals"),all("loans")]);
-  renderDashboard(tx);renderTransactions(tx);renderCategories();renderGoals(goals,tx);renderLoans(loans);renderReports(tx);fillCategorySelects();updateStorage();
+  renderDashboard(tx);renderTransactions(tx);renderCategories();renderGoals(goals,tx);renderLoans(loans);renderHome(tx,loans);renderReports(tx);fillCategorySelects();updateStorage();
 }
 function backupBanner(tx){
   const box=$("backupBanner");
@@ -192,7 +192,7 @@ $("catForm").onsubmit=async e=>{
 
 /* ---------- budgets & goals ---------- */
 function renderGoals(goals,tx){
-  $("goalList").innerHTML=goals.length?goals.map(g=>{
+  const cardOf=g=>{
     const isBudget=g.type==="budget";
     const linked=categories.find(c=>c.id===g.category),spendTarget=!isBudget&&linked?.type==="expense";
     const current=isBudget?sum(monthTx(tx,monthNow()).filter(t=>t.type==="expense"&&(!g.category||t.category===g.category))):sum(tx.filter(t=>t.type===(spendTarget?"expense":"saving")&&(!g.category||t.category===g.category)));
@@ -202,11 +202,21 @@ function renderGoals(goals,tx){
     if(isBudget){const left=g.amount-current;hint=left>=0?`${money(left)} left this month`:`Over budget by ${money(-left)}`}
     else{const left=g.amount-current;if(left<=0)hint="Target reached";else if(g.date){const now=new Date(),end=new Date(g.date+"T12:00:00");const months=Math.max(1,(end.getFullYear()-now.getFullYear())*12+end.getMonth()-now.getMonth());hint=end<now?`${money(left)} still to go (target date passed)`:`Save about ${money(left/months)} a month to reach it`}else hint=`${money(left)} still to go`}
     return `<article class="card"><div class="cardtop"><h3>${esc(g.name)}</h3><span class="tag">${g.group?esc(g.group):isBudget?"Monthly budget":"Target"}${g.group?" · "+(isBudget?"Monthly budget":"Target"):""}${g.category?" · "+esc(catName(g.category)):""}</span></div><div class="metric">${money(current)} <span class="muted small">/ ${money(g.amount)}</span></div><div class="progress"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">${isBudget?"Used":spendTarget?"Spent":"Saved"} ${rawPct.toFixed(0)}% · ${esc(hint)}</div>${g.date?`<div class="muted small">Target date: ${dateLabel(g.date)}</div>`:""}<div class="actions" style="margin-top:10px"><button class="btn sm" data-edit-goal="${g.id}">Edit</button><button class="btn sm danger" data-del-goal="${g.id}">Delete</button></div></article>`;
-  }).join(""):'<div class="empty span4">No budgets or goals yet. Add a monthly limit or a savings target.</div>';
+  };
+  const secs={};goals.forEach(g=>{const k=g.type==="budget"?"Monthly budgets":(g.group||"Other targets");(secs[k]=secs[k]||[]).push(g)});
+  const order=["Monthly budgets","Shopping","Savings — liquid","Savings — investment","Trips — domestic","Trips — international","Other targets"];
+  $("goalList").innerHTML=goals.length?order.filter(k=>secs[k]).map(k=>`<div class="sechead"><h3>${esc(k)}</h3><span class="muted small">${secs[k].length}</span></div><div class="grid">${secs[k].map(cardOf).join("")}</div>`).join(""):'<div class="empty">No goals yet. Tap a shortcut above, such as Shopping or Trip, to add your first one.</div>';
   document.querySelectorAll("[data-edit-goal]").forEach(b=>b.onclick=()=>{const g=goals.find(x=>x.id===b.dataset.editGoal);if(!g)return;$("goalFormBox").classList.remove("hidden");fillCategorySelects();$("goalId").value=g.id;$("goalName").value=g.name;$("goalType").value=g.type;$("goalAmount").value=g.amount;$("goalCategory").value=g.category||"";$("goalGroup").value=g.group||"";$("goalDate").value=g.date||"";$("goalTitle").textContent="Edit budget or target";window.scrollTo({top:0,behavior:"smooth"})});
   document.querySelectorAll("[data-del-goal]").forEach(b=>b.onclick=async()=>{if(confirm("Delete this goal?")){await del("goals",b.dataset.delGoal);renderAll()}});
 }
 $("addGoalBtn").onclick=()=>{$("goalFormBox").classList.remove("hidden");$("goalForm").reset();$("goalId").value="";$("goalTitle").textContent="New budget or target";fillCategorySelects();$("goalName").focus()};
+document.querySelectorAll("#goalChips .chip").forEach(c=>c.onclick=()=>{
+  $("goalFormBox").classList.remove("hidden");$("goalForm").reset();$("goalId").value="";fillCategorySelects();
+  const a=c.dataset.area;
+  if(a==="__budget"){$("goalType").value="budget";$("goalTitle").textContent="New monthly budget"}
+  else{$("goalType").value="target";$("goalGroup").value=a;$("goalName").value=a.replace(" — "," ");$("goalTitle").textContent="New target: "+a}
+  $("goalAmount").focus();
+});
 $("cancelGoal").onclick=()=>$("goalFormBox").classList.add("hidden");
 $("goalForm").onsubmit=async e=>{e.preventDefault();const id=$("goalId").value||uid();await put("goals",{id,name:$("goalName").value.trim(),type:$("goalType").value,amount:Number($("goalAmount").value),category:$("goalCategory").value||"",group:$("goalGroup").value,date:$("goalDate").value});$("goalFormBox").classList.add("hidden");renderAll();toast("Goal saved.")};
 
@@ -219,16 +229,20 @@ function renderLoans(loans){
   $("iOwe").textContent=money(loans.filter(x=>x.direction==="taken").reduce((n,l)=>n+rem(l),0));
   const people={};
   loans.forEach(l=>{const k=l.direction+"|"+l.person.trim().toLowerCase();(people[k]=people[k]||{name:l.person.trim(),dir:l.direction,amt:0,paid:0});people[k].amt+=l.amount;people[k].paid+=(l.repaid||0)});
-  const pl=Object.values(people).sort((a,b)=>(b.amt-b.paid)-(a.amt-a.paid));
-  $("loanByPerson").innerHTML=pl.length?`<div class="tablewrap"><table class="table" style="min-width:480px"><thead><tr><th>Name</th><th>Direction</th><th>Total</th><th>Repaid</th><th>Remaining</th></tr></thead><tbody>${pl.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${p.dir==="given"?"I lent":"I borrowed"}</td><td class="amount">${money(p.amt)}</td><td class="amount">${money(p.paid)}</td><td class="amount ${p.amt-p.paid>0?(p.dir==="given"?"green":"red"):""}">${money(p.amt-p.paid)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">No loans recorded yet.</div>';
+  const section=(dir,title,sub,cls)=>{
+    const pl=Object.values(people).filter(p=>p.dir===dir).sort((a,b)=>(b.amt-b.paid)-(a.amt-a.paid));
+    return `<div class="card"><div class="cardtop"><h3>${title}</h3><span class="tag">${pl.length} ${pl.length===1?"person":"people"}</span></div>`+(pl.length?pl.map(p=>`<div class="row"><div class="grow"><b>${esc(p.name)}</b><div class="muted small">Total ${money(p.amt)} · Repaid ${money(p.paid)}</div></div><div class="right"><div class="muted small">Remaining</div><b class="amount ${p.amt-p.paid>0?cls:""}">${money(p.amt-p.paid)}</b></div></div>`).join(""):`<div class="empty" style="margin-top:10px">${sub}</div>`)+`</div>`;
+  };
+  $("loanByPerson").innerHTML=section("given","Loans I gave, by person","Nobody owes you yet. Tap “I gave a loan” to add one.","green")+section("taken","Loans I took, my debts","You have no debts recorded. Tap “I borrowed” if you owe someone.","red");
   const sorted=[...loans].sort((a,b)=>(rem(b)>0)-(rem(a)>0)||b.date.localeCompare(a.date));
-  $("loanList").innerHTML=sorted.length?sorted.map(l=>`<div class="row"><div style="flex:1;min-width:0"><b>${esc(l.person)}</b> ${rem(l)===0?'<span class="tag">Settled</span>':""}<div class="muted small">${l.direction==="given"?"Lent to":"Borrowed from"} · ${dateLabel(l.date)}${l.note?" · "+esc(l.note):""}</div><div class="muted small">Principal ${money(l.amount)} · Repaid ${money(l.repaid||0)} · Remaining <b>${money(rem(l))}</b></div>${(l.payments||[]).length?`<div class="note" style="margin-top:8px">${[...l.payments].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="row" style="padding:5px 0"><span>${dateLabel(p.date)}</span><span><b>${money(p.amount)}</b> <button class="btn sm danger" data-del-pay="${l.id}|${p.id}" aria-label="Delete repayment">×</button></span></div>`).join("")}</div>`:(l.repaid?`<div class="muted small">Earlier repayments: ${money(l.repaid)} (no dates recorded)</div>`:"")}</div><div class="actions"><button class="btn sm" data-repay="${l.id}" ${rem(l)===0?"disabled":""}>Record repayment</button><button class="btn sm" data-edit-loan="${l.id}">Edit</button><button class="btn sm danger" data-del-loan="${l.id}" aria-label="Delete loan">×</button></div></div>`).join(""):'<div class="empty">No loan records yet.</div>';
+  $("loanList").innerHTML=sorted.length?sorted.map(l=>`<div class="row" style="flex-wrap:wrap"><div style="flex:1 1 200px;min-width:0"><b>${esc(l.person)}</b> ${rem(l)===0?'<span class="tag">Settled</span>':""}<div class="muted small">${l.direction==="given"?"Lent to":"Borrowed from"} · ${dateLabel(l.date)}${l.note?" · "+esc(l.note):""}</div><div class="muted small">Principal ${money(l.amount)} · Repaid ${money(l.repaid||0)} · Remaining <b>${money(rem(l))}</b></div>${(l.payments||[]).length?`<div class="note" style="margin-top:8px">${[...l.payments].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="row" style="padding:5px 0"><span>${dateLabel(p.date)}</span><span><b>${money(p.amount)}</b> <button class="btn sm danger" data-del-pay="${l.id}|${p.id}" aria-label="Delete repayment">×</button></span></div>`).join("")}</div>`:(l.repaid?`<div class="muted small">Earlier repayments: ${money(l.repaid)} (no dates recorded)</div>`:"")}</div><div class="actions" style="flex:1 1 100%"><button class="btn sm" data-repay="${l.id}" ${rem(l)===0?"disabled":""}>Record repayment</button><button class="btn sm" data-edit-loan="${l.id}">Edit</button><button class="btn sm danger" data-del-loan="${l.id}" aria-label="Delete loan">×</button></div></div>`).join(""):'<div class="empty">No loan records yet.</div>';
   document.querySelectorAll("[data-repay]").forEach(b=>b.onclick=()=>{const l=loans.find(x=>x.id===b.dataset.repay);$("repayFormBox").classList.remove("hidden");$("repayLoan").value=l.id;$("repayAmount").value=rem(l);$("repayAmount").max=rem(l);$("repayDate").value=today();$("repayTitle").textContent=`Repayment · ${l.person} (remaining ${money(rem(l))})`;window.scrollTo({top:0,behavior:"smooth"});$("repayAmount").focus()});
   document.querySelectorAll("[data-del-pay]").forEach(b=>b.onclick=async()=>{const [lid,pid]=b.dataset.delPay.split("|"),l=loans.find(x=>x.id===lid);if(!l||!confirm("Delete this repayment?"))return;l.payments=l.payments.filter(p=>p.id!==pid);l.repaid=sum(l.payments);await put("loans",l);renderAll()});
   document.querySelectorAll("[data-edit-loan]").forEach(b=>b.onclick=()=>{const l=loans.find(x=>x.id===b.dataset.editLoan);if(!l)return;$("loanFormBox").classList.remove("hidden");$("loanId").value=l.id;$("loanDirection").value=l.direction;$("loanPerson").value=l.person;$("loanAmount").value=l.amount;$("loanDate").value=l.date;$("loanNote").value=l.note||"";$("loanTitle").textContent="Edit loan";window.scrollTo({top:0,behavior:"smooth"})});
   document.querySelectorAll("[data-del-loan]").forEach(b=>b.onclick=async()=>{if(confirm("Delete this loan record?")){await del("loans",b.dataset.delLoan);renderAll()}});
 }
-$("addLoanBtn").onclick=()=>{$("loanFormBox").classList.remove("hidden");$("loanForm").reset();$("loanId").value="";$("loanDate").value=today();$("loanTitle").textContent="Record a loan";$("loanPerson").focus()};
+const openLoan=dir=>{$("loanFormBox").classList.remove("hidden");$("loanForm").reset();$("loanId").value="";$("loanDirection").value=dir;$("loanDate").value=today();$("loanTitle").textContent=dir==="given"?"I gave a loan":"I borrowed money";$("loanPerson").focus()};
+$("addLoanGiven").onclick=()=>openLoan("given");$("addLoanTaken").onclick=()=>openLoan("taken");
 $("cancelLoan").onclick=()=>$("loanFormBox").classList.add("hidden");
 $("loanForm").onsubmit=async e=>{
   e.preventDefault();
@@ -275,6 +289,22 @@ function renderReports(tx){
 }
 $("reportMonth").onchange=renderAll;
 $("periodCat").onchange=()=>{saveSettings({periodCat:$("periodCat").value});renderAll()};
+function periodRows(tx,catId){
+  const now=new Date(),wk=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-6)),mo=monthNow(),yr=String(now.getFullYear());
+  const l=tx.filter(t=>t.type==="expense"&&t.category===catId);
+  return [["Last 7 days",sum(l.filter(t=>t.date>=wk&&t.date<=today()))],["This month",sum(l.filter(t=>t.date.startsWith(mo)))],["This year",sum(l.filter(t=>t.date.startsWith(yr)))]];
+}
+function renderHome(tx,loans){
+  const rem=l=>Math.max(0,l.amount-(l.payments?.length?sum(l.payments):(l.repaid||0)));
+  for(const [dir,a,b,none] of [["given","homeGiven","homeGivenSub","No loans given"],["taken","homeOwe","homeOweSub","No debts"]]){
+    const l=loans.filter(x=>x.direction===dir&&rem(x)>0);
+    $(a).textContent=money(l.reduce((n,x)=>n+rem(x),0));
+    $(b).textContent=l.length?`${new Set(l.map(x=>x.person.trim().toLowerCase())).size} ${l.length===1?"person":"people"} · tap to open`:none;
+  }
+  const pk=categories.find(c=>c.type==="expense"&&/pocket/i.test(c.name));
+  $("pocketHome").innerHTML=pk?periodRows(tx,pk.id).map(([n,v])=>`<div class="row"><span class="muted">${n}</span><b class="amount">${money(v)}</b></div>`).join(""):'<div class="empty">Add a “Pocket money” expense category to see totals here.</div>';
+  $("moreCats").textContent=`${categories.length} categories · income, expenses, savings`;
+}
 function renderPeriods(tx){
   const exp=categories.filter(c=>c.type==="expense");
   const want=$("periodCat").value||settings.periodCat||exp.find(c=>c.name==="Pocket money")?.id||exp[0]?.id||"";

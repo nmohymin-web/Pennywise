@@ -91,6 +91,12 @@ body:has(.formbox:not(.hidden))::before{content:"";position:fixed;inset:0;backgr
  .grid{grid-template-columns:1fr}.hero .big{font-size:34px}
  .formgrid{grid-template-columns:1fr}.formbox{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:92dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
 }
+.tilebtn{text-align:left;width:100%;cursor:pointer;display:block;font:inherit;color:inherit}.tilebtn.row{display:flex}.tilebtn:hover{background:var(--panel2)}
+.back{margin-bottom:14px;color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;margin:0 -2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;color:var(--text)}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 10px}.sechead:first-child{margin-top:0}
+@media(max-width:760px){.grid.pair{grid-template-columns:repeat(2,minmax(0,1fr))}.pair .span2{grid-column:1/-1}.pair .tilebtn .metric{font-size:21px}}
 /* app feel */
 html{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 body{-webkit-touch-callout:none;touch-action:manipulation;padding-top:env(safe-area-inset-top)}
@@ -119,11 +125,11 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
 <aside>
  <div class="brand">Penny<span>wise</span></div>
  <nav class="nav" id="sideNav" aria-label="Main">
-  <button class="active" data-view="dashboard"><span class="ni">⌂</span>Overview</button>
+  <button class="active" data-view="dashboard"><span class="ni">⌂</span>Home</button>
   <button data-view="transactions"><span class="ni">⇄</span>Activity</button>
-  <button data-view="budgets"><span class="ni">◎</span>Plan</button>
-  <button data-view="reports"><span class="ni">▥</span>Reports</button>
-  <button data-view="categories"><span class="ni">⋯</span>More</button>
+  <button data-view="loans"><span class="ni">⇆</span>Loans</button>
+  <button data-view="budgets"><span class="ni">◎</span>Goals</button>
+  <button data-view="more"><span class="ni">⋯</span>More</button>
  </nav>
  <div class="sidefoot"><button class="btn" id="themeBtn" style="width:100%">Light / dark</button></div>
 </aside>
@@ -141,6 +147,11 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
    <div><span class="muted small">Saved</span><b id="mSavings">৳0</b></div>
   </div>
  </article>
+ <div class="grid pair" style="margin-bottom:14px">
+  <button class="card tilebtn" data-view="loans"><span class="muted small">Money I gave (to get back)</span><div class="metric green" id="homeGiven">৳0</div><span class="muted small" id="homeGivenSub">No loans given</span></button>
+  <button class="card tilebtn" data-view="loans"><span class="muted small">Money I owe (my debts)</span><div class="metric red" id="homeOwe">৳0</div><span class="muted small" id="homeOweSub">No debts</span></button>
+  <article class="card span2"><div class="cardtop"><h3>Pocket money</h3><span class="tag">Week · month · year</span></div><div id="pocketHome"></div></article>
+ </div>
  <div class="grid">
   <article class="card"><div class="cardtop"><h3>Where your money goes</h3><span class="tag">This month</span></div><div id="dashBreakdown" class="muted small">No expenses recorded yet.</div></article>
   <article class="card"><div class="cardtop"><h3>Recent</h3><button class="btn sm" data-view="transactions">View all</button></div><div id="recent"></div></article>
@@ -155,25 +166,25 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
 </section>
 
 <section class="view" id="budgets">
- <div class="seg" role="tablist"><button class="active" data-view="budgets">Budgets & goals</button><button data-view="loans">Loans</button></div>
- <div class="sectionhead"><span class="muted small">Monthly limits and savings or spending targets.</span><button class="btn primary" id="addGoalBtn">＋ Add goal</button></div>
+ <div class="sectionhead"><span class="muted small">Monthly budgets and targets for shopping, savings and trips.</span><button class="btn primary" id="addGoalBtn">＋ Add goal</button></div>
+ <div class="chips" id="goalChips"><button class="chip" data-area="Shopping">＋ Shopping</button><button class="chip" data-area="Savings — liquid">＋ Savings (liquid)</button><button class="chip" data-area="Savings — investment">＋ Savings (investment)</button><button class="chip" data-area="Trips — domestic">＋ Trip (domestic)</button><button class="chip" data-area="Trips — international">＋ Trip (international)</button><button class="chip" data-area="__budget">＋ Monthly budget</button></div>
  <div class="formbox hidden" id="goalFormBox"><h3 id="goalTitle">New budget or target</h3><form id="goalForm" class="formgrid"><input type="hidden" id="goalId"><div class="field full"><label for="goalName">Name *</label><input id="goalName" maxlength="60" required placeholder="e.g. Cox's Bazar trip"></div><div class="field"><label for="goalType">Type</label><select id="goalType"><option value="budget">Monthly spending budget</option><option value="target">Target (savings / spending goal)</option></select></div><div class="field"><label for="goalAmount">Amount *</label><input id="goalAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="field"><label for="goalGroup">Target area</label><select id="goalGroup"><option value="">General</option><option>Shopping</option><option>Savings — liquid</option><option>Savings — investment</option><option>Trips — domestic</option><option>Trips — international</option></select></div><div class="field"><label for="goalCategory">Linked category (counts toward progress)</label><select id="goalCategory"><option value="">Not linked</option></select></div><div class="field full"><label for="goalDate">Target date (optional)</label><input id="goalDate" type="date"></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelGoal">Cancel</button></div></form></div>
- <div id="goalList" class="grid"></div>
+ <div id="goalList"></div>
 </section>
 
 <section class="view" id="loans">
- <div class="seg" role="tablist"><button data-view="budgets">Budgets & goals</button><button class="active" data-view="loans">Loans</button></div>
- <div class="sectionhead"><span class="muted small">Money you lent or borrowed.</span><button class="btn primary" id="addLoanBtn">＋ Add loan</button></div>
+ <div class="actions" style="margin-bottom:14px"><button class="btn primary" id="addLoanGiven">＋ I gave a loan</button><button class="btn primary" id="addLoanTaken" style="background:var(--red);border-color:var(--red)">＋ I borrowed</button></div>
  <div class="formbox hidden" id="loanFormBox"><h3 id="loanTitle">Record a loan</h3><form id="loanForm" class="formgrid"><input type="hidden" id="loanId"><div class="field"><label for="loanDirection">Direction</label><select id="loanDirection"><option value="given">I lent money</option><option value="taken">I borrowed money</option></select></div><div class="field"><label for="loanPerson">Person *</label><input id="loanPerson" required maxlength="70"></div><div class="field"><label for="loanAmount">Amount *</label><input id="loanAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="field"><label for="loanDate">Date *</label><input id="loanDate" type="date" required></div><div class="field full"><label for="loanNote">Note</label><input id="loanNote" maxlength="120"></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelLoan">Cancel</button></div></form></div>
  <div class="formbox hidden" id="repayFormBox"><h3 id="repayTitle">Record repayment</h3><form id="repayForm" class="formgrid"><input type="hidden" id="repayLoan"><div class="field"><label for="repayAmount">Amount *</label><input id="repayAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="field"><label for="repayDate">Date *</label><input id="repayDate" type="date" required></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelRepay">Cancel</button></div></form></div>
- <div class="grid" style="margin-bottom:14px"><article class="card"><div class="muted small">Owed to me</div><div class="metric green" id="owedToMe">৳0</div></article><article class="card"><div class="muted small">I owe</div><div class="metric red" id="iOwe">৳0</div></article></div>
+ <div class="grid" style="margin-bottom:14px"><article class="card"><div class="muted small">Money I gave · others owe me</div><div class="metric green" id="owedToMe">৳0</div></article><article class="card"><div class="muted small">Money I owe · my debts</div><div class="metric red" id="iOwe">৳0</div></article></div>
  <div class="stack">
-  <div class="card"><h3>By person</h3><div id="loanByPerson" style="margin-top:8px"></div></div>
+  <div id="loanByPerson" class="stack"></div>
   <div class="card"><h3>Records and repayments</h3><div id="loanList" style="margin-top:6px"></div></div>
  </div>
 </section>
 
 <section class="view" id="reports">
+ <button class="btn sm back" data-view="more">‹ More</button>
  <div class="sectionhead"><span class="muted small">Pick a month to review.</span><select class="btn" id="reportMonth"></select></div>
  <article class="card hero"><div class="stats" style="border:0;padding:0;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px">
   <div><span class="muted small">Income</span><b class="green" id="rIncome">৳0</b></div>
@@ -189,8 +200,16 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
  </div>
 </section>
 
+<section class="view" id="more">
+ <div class="stack">
+  <button class="card tilebtn row" data-view="categories"><span class="grow"><b>Categories</b><div class="muted small" id="moreCats">Rent, Food, Fund, Salary and more</div></span><span class="muted">›</span></button>
+  <button class="card tilebtn row" data-view="reports"><span class="grow"><b>Reports</b><div class="muted small">Monthly summary, trend and pocket money totals</div></span><span class="muted">›</span></button>
+  <button class="card tilebtn row" data-view="backup"><span class="grow"><b>Backup &amp; settings</b><div class="muted small">Backup, restore, currency, dark mode</div></span><span class="muted">›</span></button>
+ </div>
+</section>
+
 <section class="view" id="categories">
- <div class="seg" role="tablist"><button class="active" data-view="categories">Categories</button><button data-view="backup">Backup & settings</button></div>
+ <button class="btn sm back" data-view="more">‹ More</button>
  <div class="sectionhead"><span class="muted small">Group your money your way.</span><button class="btn primary" id="addCatBtn">＋ Add category</button></div>
  <div class="formbox hidden" id="catFormBox"><h3 id="catTitle">New category</h3><form id="catForm" class="formgrid"><input type="hidden" id="catId"><div class="field"><label for="catName">Name *</label><input id="catName" maxlength="45" required placeholder="e.g. Pet care"></div><div class="field"><label for="catType">Applies to</label><select id="catType"><option value="expense">Expense</option><option value="income">Income</option><option value="saving">Saving / investment</option></select></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelCat">Cancel</button></div></form></div>
  <div class="grid" id="categoryLists"></div>
@@ -198,7 +217,7 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
 </section>
 
 <section class="view" id="backup">
- <div class="seg" role="tablist"><button data-view="categories">Categories</button><button class="active" data-view="backup">Backup & settings</button></div>
+ <button class="btn sm back" data-view="more">‹ More</button>
  <div class="grid">
   <article class="card"><h3>Backup</h3><p class="muted small">Save everything to one file. Do this often: data lives only in this browser.</p><div class="actions"><button class="btn primary" id="exportBtn">Download backup</button><button class="btn" id="folderBtn">Choose folder</button><button class="btn" id="folderSaveBtn">Save to folder</button></div><div class="muted small" id="folderInfo" style="margin-top:9px">No folder selected.</div></article>
   <article class="card"><h3>Restore</h3><p class="muted small">Replaces the data in this browser with a backup file.</p><input type="file" id="importFile" accept=".json,application/json" hidden><button class="btn" id="importBtn">Choose backup file</button></article>
@@ -228,7 +247,7 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
 </div>
 <button class="fab" id="showTxnForm" aria-label="Add transaction">+</button>
 <nav class="mobile" id="mobileNav" aria-label="Main">
- <button class="active" data-view="dashboard"><span class="ni">⌂</span>Overview</button><button data-view="transactions"><span class="ni">⇄</span>Activity</button><button data-view="budgets"><span class="ni">◎</span>Plan</button><button data-view="reports"><span class="ni">▥</span>Reports</button><button data-view="categories"><span class="ni">⋯</span>More</button>
+ <button class="active" data-view="dashboard"><span class="ni">⌂</span>Home</button><button data-view="transactions"><span class="ni">⇄</span>Activity</button><button data-view="loans"><span class="ni">⇆</span>Loans</button><button data-view="budgets"><span class="ni">◎</span>Goals</button><button data-view="more"><span class="ni">⋯</span>More</button>
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
