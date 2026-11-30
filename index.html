@@ -97,6 +97,31 @@ body:has(.formbox:not(.hidden))::before{content:"";position:fixed;inset:0;backgr
 .chip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;color:var(--text)}
 .sechead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 10px}.sechead:first-child{margin-top:0}
 @media(max-width:760px){.grid.pair{grid-template-columns:repeat(2,minmax(0,1fr))}.pair .span2{grid-column:1/-1}.pair .tilebtn .metric{font-size:21px}}
+:root[data-palette=blue]{--bg:#f3f7fb;--panel2:#ebf1f7;--line:#dfe8f1;--accent:#2563b8;--accent-ink:#fff;--soft:#e2edfa}
+:root[data-theme=dark][data-palette=blue]{--bg:#0e1319;--panel:#151c24;--panel2:#1c2630;--line:#26323f;--accent:#6aa8ff;--accent-ink:#07121f;--soft:#1b2a3d}
+:root[data-palette=slate]{--bg:#f5f5f6;--panel2:#eeeeef;--line:#e4e4e6;--accent:#2f3a46;--accent-ink:#fff;--soft:#e6e9ed}
+:root[data-theme=dark][data-palette=slate]{--bg:#0f1011;--panel:#171819;--panel2:#202223;--line:#2b2d2f;--accent:#c3ccd6;--accent-ink:#101214;--soft:#24282c}
+:root[data-palette=pink]{--bg:#fdf4f7;--panel2:#f9e9ef;--line:#f1d9e2;--accent:#d6457f;--accent-ink:#fff;--soft:#fbe3ec}
+:root[data-theme=dark][data-palette=pink]{--bg:#1a1015;--panel:#231820;--panel2:#2d2029;--line:#3a2a34;--accent:#ff8db8;--accent-ink:#2a0f1b;--soft:#3a2030}
+:root[data-palette=lilac]{--bg:#f7f4fd;--panel2:#efe9fa;--line:#e3daf3;--accent:#7a56d6;--accent-ink:#fff;--soft:#e9e1fa}
+:root[data-theme=dark][data-palette=lilac]{--bg:#140f1c;--panel:#1c1626;--panel2:#261e33;--line:#332a44;--accent:#b79cff;--accent-ink:#170d2b;--soft:#2c2342}
+:root[data-palette=peach]{--bg:#fff6f0;--panel2:#fdeadf;--line:#f6dccc;--accent:#e0663a;--accent-ink:#fff;--soft:#fde5d8}
+:root[data-theme=dark][data-palette=peach]{--bg:#1a120e;--panel:#231915;--panel2:#2d211b;--line:#3b2c24;--accent:#ffa27a;--accent-ink:#2a1208;--soft:#3a261c}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+.sw{display:grid;justify-items:center;gap:5px;border:0;background:none;color:var(--muted);font-size:11.5px;font-weight:600;width:64px;padding:4px 0}
+.sw i{display:block;width:40px;height:40px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+.sw.on{color:var(--text)}.sw.on i{box-shadow:0 0 0 2.5px var(--accent)}
+.lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px}
+.lockbox{width:min(320px,100%);text-align:center}
+.lockbox h2{margin:6px 0 4px}.dots{display:flex;justify-content:center;gap:14px;margin:22px 0 8px;min-height:16px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted)}.dots i.f{background:var(--accent);border-color:var(--accent)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.keys button{width:72px;height:72px;justify-self:center;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:22px;font-weight:600}
+.keys button.ghost{border:0;background:none;color:var(--muted);font-size:14px}
+.shake{animation:shake .3s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pill{display:inline-block;font-size:11.5px;font-weight:650;padding:3px 9px;border-radius:999px;background:var(--panel2)}
+.pill.red{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}.pill.yellow{background:color-mix(in srgb,var(--yellow) 18%,transparent);color:var(--yellow)}
+.datechips{display:flex;gap:6px;margin-top:6px}.datechips .chip{padding:5px 11px;font-size:12px}
 /* app feel */
 html{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 body{-webkit-touch-callout:none;touch-action:manipulation;padding-top:env(safe-area-inset-top)}
@@ -131,13 +156,14 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
   <button data-view="budgets"><span class="ni">◎</span>Goals</button>
   <button data-view="more"><span class="ni">⋯</span>More</button>
  </nav>
- <div class="sidefoot"><button class="btn" id="themeBtn" style="width:100%">Light / dark</button></div>
+ <div class="sidefoot"><button class="btn" id="themeBtn" style="width:100%">☾ Dark mode</button></div>
 </aside>
 <main>
  <header class="top"><h1 id="viewTitle">Overview</h1><button class="iconbtn" id="themeBtnTop" aria-label="Toggle dark mode">☾</button></header>
 
 <section class="view active" id="dashboard">
  <div class="banner hidden" id="backupBanner"><span id="backupMsg"></span><button class="btn sm primary" id="bannerBackup">Download backup</button></div>
+ <button class="card tilebtn hidden" id="dueCard" data-view="reminders" style="margin-bottom:14px"><div class="cardtop"><h3 id="dueTitle">Due soon</h3><span class="muted small">Open ›</span></div><div id="dueHome"></div></button>
  <article class="card hero">
   <div class="muted small">Net this month · income minus expenses</div>
   <div class="big" id="mNet">৳0</div>
@@ -174,7 +200,7 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
 
 <section class="view" id="loans">
  <div class="actions" style="margin-bottom:14px"><button class="btn primary" id="addLoanGiven">＋ I gave a loan</button><button class="btn primary" id="addLoanTaken" style="background:var(--red);border-color:var(--red)">＋ I borrowed</button></div>
- <div class="formbox hidden" id="loanFormBox"><h3 id="loanTitle">Record a loan</h3><form id="loanForm" class="formgrid"><input type="hidden" id="loanId"><div class="field"><label for="loanDirection">Direction</label><select id="loanDirection"><option value="given">I lent money</option><option value="taken">I borrowed money</option></select></div><div class="field"><label for="loanPerson">Person *</label><input id="loanPerson" required maxlength="70"></div><div class="field"><label for="loanAmount">Amount *</label><input id="loanAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="field"><label for="loanDate">Date *</label><input id="loanDate" type="date" required></div><div class="field full"><label for="loanNote">Note</label><input id="loanNote" maxlength="120"></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelLoan">Cancel</button></div></form></div>
+ <div class="formbox hidden" id="loanFormBox"><h3 id="loanTitle">Record a loan</h3><form id="loanForm" class="formgrid"><input type="hidden" id="loanId"><div class="field"><label for="loanDirection">Direction</label><select id="loanDirection"><option value="given">I lent money</option><option value="taken">I borrowed money</option></select></div><div class="field"><label for="loanPerson">Person *</label><input id="loanPerson" required maxlength="70"></div><div class="field"><label for="loanAmount">Amount *</label><input id="loanAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="field"><label for="loanDate">Date *</label><input id="loanDate" type="date" required></div><div class="field full"><label for="loanDue">Due date (optional)</label><input id="loanDue" type="date"></div><div class="field full"><label for="loanNote">Note</label><input id="loanNote" maxlength="120"></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelLoan">Cancel</button></div></form></div>
  <div class="formbox hidden" id="repayFormBox"><h3 id="repayTitle">Record repayment</h3><form id="repayForm" class="formgrid"><input type="hidden" id="repayLoan"><div class="field"><label for="repayAmount">Amount *</label><input id="repayAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="field"><label for="repayDate">Date *</label><input id="repayDate" type="date" required></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelRepay">Cancel</button></div></form></div>
  <div class="grid" style="margin-bottom:14px"><article class="card"><div class="muted small">Money I gave · others owe me</div><div class="metric green" id="owedToMe">৳0</div></article><article class="card"><div class="muted small">Money I owe · my debts</div><div class="metric red" id="iOwe">৳0</div></article></div>
  <div class="stack">
@@ -202,10 +228,19 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
 
 <section class="view" id="more">
  <div class="stack">
+  <button class="card tilebtn row" data-view="reminders"><span class="grow"><b>Bills &amp; reminders</b><div class="muted small" id="moreDue">Bills and loan due dates</div></span><span class="muted">›</span></button>
   <button class="card tilebtn row" data-view="categories"><span class="grow"><b>Categories</b><div class="muted small" id="moreCats">Rent, Food, Fund, Salary and more</div></span><span class="muted">›</span></button>
   <button class="card tilebtn row" data-view="reports"><span class="grow"><b>Reports</b><div class="muted small">Monthly summary, trend and pocket money totals</div></span><span class="muted">›</span></button>
   <button class="card tilebtn row" data-view="backup"><span class="grow"><b>Backup &amp; settings</b><div class="muted small">Backup, restore, currency, dark mode</div></span><span class="muted">›</span></button>
  </div>
+</section>
+
+<section class="view" id="reminders">
+ <button class="btn sm back" data-view="more">‹ More</button>
+ <div class="sectionhead"><span class="muted small">Bills you pay and loans with due dates, soonest first.</span><button class="btn primary" id="addBillBtn">＋ Add bill</button></div>
+ <div class="formbox hidden" id="billFormBox"><h3 id="billTitle">New bill</h3><form id="billForm" class="formgrid"><input type="hidden" id="billId"><div class="field full"><label for="billName">Name *</label><input id="billName" required maxlength="60" placeholder="e.g. Room rent, Internet"></div><div class="field"><label for="billAmount">Amount *</label><input id="billAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="field"><label for="billRepeat">Repeats</label><select id="billRepeat"><option value="monthly">Every month</option><option value="once">Once</option></select></div><div class="field"><label for="billDate">Next due date *</label><input id="billDate" type="date" required></div><div class="field"><label for="billCategory">Category</label><select id="billCategory"></select></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelBill">Cancel</button></div></form></div>
+ <div class="card"><div id="dueList"></div></div>
+ <div class="note">Reminders appear here and on Home when the app is open. The app cannot send phone notifications while it is closed. Tap <b>Mark paid</b> to record the expense and move a monthly bill to next month.</div>
 </section>
 
 <section class="view" id="categories">
@@ -222,7 +257,12 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
   <article class="card"><h3>Backup</h3><p class="muted small">Save everything to one file. Do this often: data lives only in this browser.</p><div class="actions"><button class="btn primary" id="exportBtn">Download backup</button><button class="btn" id="folderBtn">Choose folder</button><button class="btn" id="folderSaveBtn">Save to folder</button></div><div class="muted small" id="folderInfo" style="margin-top:9px">No folder selected.</div></article>
   <article class="card"><h3>Restore</h3><p class="muted small">Replaces the data in this browser with a backup file.</p><input type="file" id="importFile" accept=".json,application/json" hidden><button class="btn" id="importBtn">Choose backup file</button></article>
   <article class="card"><h3>Currency</h3><div class="actions" style="margin-top:10px"><select class="btn" id="currency"><option value="৳">BDT — ৳</option><option value="$">USD — $</option><option value="₹">INR — ₹</option><option value="€">EUR — €</option><option value="£">GBP — £</option></select><button class="btn" id="saveCurrency">Save</button></div></article>
-  <article class="card"><h3>Appearance</h3><div class="actions" style="margin-top:10px"><select class="btn" id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select><button class="btn" id="saveTheme">Save</button></div></article>
+  <article class="card span2"><h3>Appearance</h3>
+   <div class="field" style="margin-top:10px;max-width:260px"><label for="theme">Mode</label><select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match my phone</option></select></div>
+   <div class="muted small" style="margin-top:14px;font-weight:650">Boys themes</div><div class="swatches" id="swBoys"></div>
+   <div class="muted small" style="margin-top:8px;font-weight:650">Girls themes</div><div class="swatches" id="swGirls"></div>
+  </article>
+  <article class="card"><h3>App lock</h3><p class="muted small" id="pinStatus">Ask for a PIN when the app opens.</p><div class="actions"><button class="btn primary" id="pinSetBtn">Set PIN</button><button class="btn danger hidden" id="pinOffBtn">Turn off</button></div></article>
   <article class="card"><h3>Storage</h3><div class="row"><span class="muted">Used</span><b id="storageEstimate">Checking…</b></div><div class="row"><span class="muted">Status</span><b id="net">Local</b></div><div class="row"><span class="muted">Sent to a server</span><b class="green">Never</b></div><button class="btn" id="persistBtn" style="margin-top:8px">Keep storage persistent</button></article>
   <article class="card"><h3>Delete everything</h3><p class="muted small">Removes all records from this browser. This cannot be undone.</p><button class="btn danger" id="clearBtn">Delete all data</button></article>
  </div>
@@ -236,19 +276,22 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
  <form id="txnFormEl" class="formgrid">
   <input type="hidden" id="txnId">
   <div class="field full"><div class="seg" id="typeSeg" style="margin:0;display:flex"><button type="button" data-type="expense" class="active" style="flex:1">Expense</button><button type="button" data-type="income" style="flex:1">Income</button><button type="button" data-type="saving" style="flex:1">Saving</button></div><select id="txnType" hidden><option value="expense">Expense</option><option value="income">Income</option><option value="saving">Saving / investment transfer</option></select></div>
+  <div class="chips field full" id="recentChips" style="margin:0"></div>
   <div class="field full amountfield"><label for="txnAmount">Amount *</label><input id="txnAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="0"></div>
   <div class="field"><label for="txnCategory">Category *</label><select id="txnCategory" required></select></div>
-  <div class="field"><label for="txnDate">Date *</label><input id="txnDate" type="date" required></div>
-  <div class="field full"><label for="txnNote">Note</label><input id="txnNote" maxlength="180" placeholder="What was this for?"></div>
+  <div class="field"><label for="txnDate">Date *</label><input id="txnDate" type="date" required><div class="datechips"><button type="button" class="chip" data-d="0">Today</button><button type="button" class="chip" data-d="-1">Yesterday</button></div></div>
+  <div class="field full"><label for="txnNote">Note</label><input id="txnNote" list="noteList" maxlength="180" placeholder="What was this for?" autocomplete="off"><datalist id="noteList"></datalist></div>
   <div class="field"><label for="txnParty">Paid to / received from</label><input id="txnParty" maxlength="80"></div>
   <div class="field"><label for="txnMethod">Payment method</label><select id="txnMethod"><option value="">—</option><option>Cash</option><option>Bank</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Card</option><option>Other</option></select></div>
-  <div class="field full actions"><button class="btn primary" type="submit" style="flex:1">Save</button><button class="btn" type="button" id="cancelTxn">Cancel</button></div>
+  <div class="field full actions"><button class="btn primary" type="submit" style="flex:1">Save</button><button class="btn" type="button" id="saveMore">Save &amp; add another</button><button class="btn" type="button" id="cancelTxn">Cancel</button></div>
  </form>
 </div>
 <button class="fab" id="showTxnForm" aria-label="Add transaction">+</button>
 <nav class="mobile" id="mobileNav" aria-label="Main">
  <button class="active" data-view="dashboard"><span class="ni">⌂</span>Home</button><button data-view="transactions"><span class="ni">⇄</span>Activity</button><button data-view="loans"><span class="ni">⇆</span>Loans</button><button data-view="budgets"><span class="ni">◎</span>Goals</button><button data-view="more"><span class="ni">⋯</span>More</button>
 </nav>
+<div class="formbox hidden" id="pinFormBox"><h3 id="pinTitle">Set a PIN</h3><form id="pinForm" class="formgrid"><div class="field full" id="pinCurWrap"><label for="pinCur">Current PIN</label><input id="pinCur" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></div><div class="field" id="pinNewWrap"><label for="pinNew">New PIN (4 to 6 digits)</label><input id="pinNew" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></div><div class="field" id="pinNew2Wrap"><label for="pinNew2">Repeat PIN</label><input id="pinNew2" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelPin">Cancel</button></div></form><div class="note">The PIN keeps other people out of the app. Your records are not encrypted on the phone itself. If you forget the PIN, the only way in is to erase the app data and restore a backup.</div></div>
+<div class="lock hidden" id="lock" role="dialog" aria-modal="true" aria-label="Enter PIN"><div class="lockbox"><div class="brand">Penny<span>wise</span></div><h2>Enter PIN</h2><div class="muted small" id="lockMsg">Your records are locked.</div><div class="dots" id="lockDots"></div><div class="keys" id="lockKeys"></div><button class="btn sm" id="forgotPin" style="margin-top:16px">Forgot PIN?</button></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
 </body></html>

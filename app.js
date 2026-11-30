@@ -1,6 +1,6 @@
 (()=>{"use strict";
-const DB="pennywise-db",VER=1,stores=["transactions","categories","goals","loans","settings"];
-let db,folder=null,currency="৳",categories=[],settings={};
+const DB="pennywise-db",VER=2,stores=["transactions","categories","goals","loans","bills","settings"];
+let txCache=[],db,folder=null,currency="৳",categories=[],settings={};
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
 // Local-time dates (toISOString is UTC and shifts the day for users ahead of UTC, e.g. Bangladesh).
@@ -36,9 +36,9 @@ async function initDefaults(){
 }
 
 /* ---------- helpers ---------- */
-const titles={dashboard:"Home",transactions:"Activity",loans:"Loans",budgets:"Goals",more:"More",categories:"Categories",backup:"Backup & settings",reports:"Reports"};
+const titles={dashboard:"Home",transactions:"Activity",loans:"Loans",budgets:"Goals",more:"More",categories:"Categories",backup:"Backup & settings",reports:"Reports",reminders:"Bills & reminders"};
 // bottom-tab / sidebar buttons stay highlighted for every page in their group
-const groups={more:["more","categories","backup","reports"]};
+const groups={more:["more","categories","backup","reports","reminders"]};
 function closeForms(){document.querySelectorAll(".formbox").forEach(f=>f.classList.add("hidden"))}
 function nav(v){
   if(!titles[v])v="dashboard";
@@ -82,8 +82,9 @@ async function renderAll(){
   categories=await all("categories");
   const ord=n=>{const i=defaults.findIndex(d=>d[0].toLowerCase()===n.toLowerCase());return i<0?999:i};
   categories.sort((x,y)=>ord(x.name)-ord(y.name)||x.name.localeCompare(y.name));
-  const [tx,goals,loans]=await Promise.all([all("transactions"),all("goals"),all("loans")]);
-  renderDashboard(tx);renderTransactions(tx);renderCategories();renderGoals(goals,tx);renderLoans(loans);renderHome(tx,loans);renderReports(tx);fillCategorySelects();updateStorage();
+  const [tx,goals,loans,bills]=await Promise.all([all("transactions"),all("goals"),all("loans"),all("bills")]);
+  txCache=tx;
+  renderDashboard(tx);renderTransactions(tx);renderCategories();renderGoals(goals,tx);renderLoans(loans);renderHome(tx,loans);renderReminders(bills,loans);renderRecents(tx);renderReports(tx);fillCategorySelects();updateStorage();
 }
 function backupBanner(tx){
   const box=$("backupBanner");
@@ -135,28 +136,56 @@ function fillCategorySelects(){
   const g=$("goalCategory").value;
   $("goalCategory").innerHTML='<option value="">Not linked</option>'+categories.filter(c=>c.type==="expense"||c.type==="saving").map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
   $("goalCategory").value=g;
+  const bc=$("billCategory").value;$("billCategory").innerHTML=categories.filter(c=>c.type==="expense").map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");if(bc)$("billCategory").value=bc;
 }
 function syncSeg(){document.querySelectorAll("#typeSeg button").forEach(b=>b.classList.toggle("active",b.dataset.type===$("txnType").value))}
 document.querySelectorAll("#typeSeg button").forEach(b=>b.onclick=()=>{$("txnType").value=b.dataset.type;syncSeg();$("txnCategory").value="";fillCategorySelects()});
-function showTxn(){$("txnForm").classList.remove("hidden");$("txnFormEl").reset();$("txnId").value="";$("txnDate").value=today();$("txnType").value="expense";syncSeg();fillCategorySelects();$("txnFormTitle").textContent="Add transaction";$("txnAmount").focus()}
+function showTxn(){setTimeout(()=>renderRecents(txCache),0);$("txnForm").classList.remove("hidden");$("txnFormEl").reset();$("txnId").value="";$("txnDate").value=today();$("txnType").value="expense";syncSeg();fillCategorySelects();$("txnFormTitle").textContent="Add transaction";$("txnAmount").focus()}
 $("showTxnForm").onclick=()=>{try{navigator.vibrate?.(8)}catch{}showTxn()};
-$("cancelTxn").onclick=()=>$("txnForm").classList.add("hidden");
+$("cancelTxn").onclick=()=>{keepOpen=false;$("txnForm").classList.add("hidden")};
 $("txnType").onchange=()=>{$("txnCategory").value="";fillCategorySelects()};
 $("filterMonth").onchange=renderAll;$("filterType").onchange=renderAll;$("txnSearch").oninput=renderAll;
 async function editTxn(id){
   const t=(await all("transactions")).find(x=>x.id===id);if(!t)return;
   $("txnForm").classList.remove("hidden");$("txnId").value=t.id;$("txnType").value=t.type;syncSeg();$("txnCategory").value="";fillCategorySelects();
   $("txnAmount").value=t.amount;$("txnDate").value=t.date;$("txnCategory").value=t.category;$("txnParty").value=t.party||"";$("txnMethod").value=t.method||"";$("txnNote").value=t.note||"";
-  $("txnFormTitle").textContent="Edit transaction";
+  $("recentChips").classList.add("hidden");$("txnFormTitle").textContent="Edit transaction";
 }
+let keepOpen=false;
+function applyTemplate(t){
+  $("txnType").value=t.type;syncSeg();$("txnCategory").value="";fillCategorySelects();
+  if([...$("txnCategory").options].some(o=>o.value===t.category))$("txnCategory").value=t.category;
+  $("txnAmount").value=t.amount;$("txnNote").value=t.note||"";$("txnParty").value=t.party||"";$("txnMethod").value=t.method||"";
+}
+function renderRecents(tx){
+  const seen=new Set(),out=[];
+  for(const t of [...tx].sort((a,b)=>(b.created||0)-(a.created||0))){const k=(t.note||"").trim().toLowerCase()+"|"+t.category;if(!t.note||seen.has(k))continue;seen.add(k);out.push(t);if(out.length>=40)break}
+  $("noteList").innerHTML=[...new Set(out.map(t=>t.note))].map(n=>`<option value="${esc(n)}">`).join("");
+  const chips=out.slice(0,6);
+  $("recentChips").innerHTML=chips.map((t,i)=>`<button type="button" class="chip" data-r="${i}">${esc(t.note.length>16?t.note.slice(0,15)+"…":t.note)} · ${money(t.amount)}</button>`).join("");
+  $("recentChips").classList.toggle("hidden",!chips.length||!!$("txnId").value);
+  document.querySelectorAll("#recentChips [data-r]").forEach(b=>b.onclick=()=>{applyTemplate(chips[+b.dataset.r]);$("txnAmount").focus();$("txnAmount").select()});
+}
+// typing a note you used before fills in its amount and category
+$("txnNote").onchange=()=>{
+  if($("txnId").value||$("txnAmount").value)return;
+  const n=$("txnNote").value.trim().toLowerCase();if(!n)return;
+  const m=[...txCache].sort((a,b)=>(b.created||0)-(a.created||0)).find(t=>(t.note||"").trim().toLowerCase()===n);
+  if(m){applyTemplate(m);$("txnAmount").focus();$("txnAmount").select()}
+};
+document.querySelectorAll(".datechips .chip").forEach(b=>b.onclick=()=>{const d=new Date();d.setDate(d.getDate()+Number(b.dataset.d));$("txnDate").value=ymd(d)});
+$("txnFormEl").querySelector("button[type=submit]").onclick=()=>{keepOpen=false};
+$("saveMore").onclick=()=>{keepOpen=true;$("txnFormEl").requestSubmit()};
 $("txnFormEl").onsubmit=async e=>{
   e.preventDefault();
   const id=$("txnId").value||uid(),type=$("txnType").value,cat=categories.find(c=>c.id===$("txnCategory").value);
-  if(!cat){toast("Please choose a category for this transaction.");return}
+  if(!cat){toast("Please choose a category for this transaction.");keepOpen=false;return}
   const amount=Number($("txnAmount").value);
   if(!(amount>0)){toast("Enter an amount greater than zero.");return}
   const old=(await all("transactions")).find(t=>t.id===id);
   await put("transactions",{id,type,amount,date:$("txnDate").value,category:cat.id,categoryName:cat.name,party:$("txnParty").value.trim(),method:$("txnMethod").value,note:$("txnNote").value.trim(),created:old?.created||Date.now(),updated:Date.now()});
+  const again=keepOpen&&!$("txnId").value;keepOpen=false;
+  if(again){$("txnAmount").value="";$("txnNote").value="";$("txnParty").value="";await renderAll();$("txnAmount").focus();toast("Saved. Add the next one.");return}
   $("txnForm").classList.add("hidden");renderAll();toast("Transaction saved.");
 };
 $("csvBtn").onclick=async()=>{
@@ -235,10 +264,10 @@ function renderLoans(loans){
   };
   $("loanByPerson").innerHTML=section("given","Loans I gave, by person","Nobody owes you yet. Tap “I gave a loan” to add one.","green")+section("taken","Loans I took, my debts","You have no debts recorded. Tap “I borrowed” if you owe someone.","red");
   const sorted=[...loans].sort((a,b)=>(rem(b)>0)-(rem(a)>0)||b.date.localeCompare(a.date));
-  $("loanList").innerHTML=sorted.length?sorted.map(l=>`<div class="row" style="flex-wrap:wrap"><div style="flex:1 1 200px;min-width:0"><b>${esc(l.person)}</b> ${rem(l)===0?'<span class="tag">Settled</span>':""}<div class="muted small">${l.direction==="given"?"Lent to":"Borrowed from"} · ${dateLabel(l.date)}${l.note?" · "+esc(l.note):""}</div><div class="muted small">Principal ${money(l.amount)} · Repaid ${money(l.repaid||0)} · Remaining <b>${money(rem(l))}</b></div>${(l.payments||[]).length?`<div class="note" style="margin-top:8px">${[...l.payments].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="row" style="padding:5px 0"><span>${dateLabel(p.date)}</span><span><b>${money(p.amount)}</b> <button class="btn sm danger" data-del-pay="${l.id}|${p.id}" aria-label="Delete repayment">×</button></span></div>`).join("")}</div>`:(l.repaid?`<div class="muted small">Earlier repayments: ${money(l.repaid)} (no dates recorded)</div>`:"")}</div><div class="actions" style="flex:1 1 100%"><button class="btn sm" data-repay="${l.id}" ${rem(l)===0?"disabled":""}>Record repayment</button><button class="btn sm" data-edit-loan="${l.id}">Edit</button><button class="btn sm danger" data-del-loan="${l.id}" aria-label="Delete loan">×</button></div></div>`).join(""):'<div class="empty">No loan records yet.</div>';
+  $("loanList").innerHTML=sorted.length?sorted.map(l=>`<div class="row" style="flex-wrap:wrap"><div style="flex:1 1 200px;min-width:0"><b>${esc(l.person)}</b> ${rem(l)===0?'<span class="tag">Settled</span>':""}<div class="muted small">${l.direction==="given"?"Lent to":"Borrowed from"} · ${dateLabel(l.date)}${l.due&&rem(l)>0?" · Due "+dateLabel(l.due):""}${l.note?" · "+esc(l.note):""}</div><div class="muted small">Principal ${money(l.amount)} · Repaid ${money(l.repaid||0)} · Remaining <b>${money(rem(l))}</b></div>${(l.payments||[]).length?`<div class="note" style="margin-top:8px">${[...l.payments].sort((a,b)=>b.date.localeCompare(a.date)).map(p=>`<div class="row" style="padding:5px 0"><span>${dateLabel(p.date)}</span><span><b>${money(p.amount)}</b> <button class="btn sm danger" data-del-pay="${l.id}|${p.id}" aria-label="Delete repayment">×</button></span></div>`).join("")}</div>`:(l.repaid?`<div class="muted small">Earlier repayments: ${money(l.repaid)} (no dates recorded)</div>`:"")}</div><div class="actions" style="flex:1 1 100%"><button class="btn sm" data-repay="${l.id}" ${rem(l)===0?"disabled":""}>Record repayment</button><button class="btn sm" data-edit-loan="${l.id}">Edit</button><button class="btn sm danger" data-del-loan="${l.id}" aria-label="Delete loan">×</button></div></div>`).join(""):'<div class="empty">No loan records yet.</div>';
   document.querySelectorAll("[data-repay]").forEach(b=>b.onclick=()=>{const l=loans.find(x=>x.id===b.dataset.repay);$("repayFormBox").classList.remove("hidden");$("repayLoan").value=l.id;$("repayAmount").value=rem(l);$("repayAmount").max=rem(l);$("repayDate").value=today();$("repayTitle").textContent=`Repayment · ${l.person} (remaining ${money(rem(l))})`;window.scrollTo({top:0,behavior:"smooth"});$("repayAmount").focus()});
   document.querySelectorAll("[data-del-pay]").forEach(b=>b.onclick=async()=>{const [lid,pid]=b.dataset.delPay.split("|"),l=loans.find(x=>x.id===lid);if(!l||!confirm("Delete this repayment?"))return;l.payments=l.payments.filter(p=>p.id!==pid);l.repaid=sum(l.payments);await put("loans",l);renderAll()});
-  document.querySelectorAll("[data-edit-loan]").forEach(b=>b.onclick=()=>{const l=loans.find(x=>x.id===b.dataset.editLoan);if(!l)return;$("loanFormBox").classList.remove("hidden");$("loanId").value=l.id;$("loanDirection").value=l.direction;$("loanPerson").value=l.person;$("loanAmount").value=l.amount;$("loanDate").value=l.date;$("loanNote").value=l.note||"";$("loanTitle").textContent="Edit loan";window.scrollTo({top:0,behavior:"smooth"})});
+  document.querySelectorAll("[data-edit-loan]").forEach(b=>b.onclick=()=>{const l=loans.find(x=>x.id===b.dataset.editLoan);if(!l)return;$("loanFormBox").classList.remove("hidden");$("loanId").value=l.id;$("loanDirection").value=l.direction;$("loanPerson").value=l.person;$("loanAmount").value=l.amount;$("loanDate").value=l.date;$("loanDue").value=l.due||"";$("loanNote").value=l.note||"";$("loanTitle").textContent="Edit loan";window.scrollTo({top:0,behavior:"smooth"})});
   document.querySelectorAll("[data-del-loan]").forEach(b=>b.onclick=async()=>{if(confirm("Delete this loan record?")){await del("loans",b.dataset.delLoan);renderAll()}});
 }
 const openLoan=dir=>{$("loanFormBox").classList.remove("hidden");$("loanForm").reset();$("loanId").value="";$("loanDirection").value=dir;$("loanDate").value=today();$("loanTitle").textContent=dir==="given"?"I gave a loan":"I borrowed money";$("loanPerson").focus()};
@@ -248,7 +277,7 @@ $("loanForm").onsubmit=async e=>{
   e.preventDefault();
   const id=$("loanId").value||uid(),old=(await all("loans")).find(l=>l.id===id),amount=Number($("loanAmount").value);
   if(old&&amount<(old.repaid||0)){toast(`Principal cannot be less than the ${money(old.repaid)} already repaid.`);return}
-  await put("loans",{id,direction:$("loanDirection").value,person:$("loanPerson").value.trim(),amount,repaid:old?.repaid||0,payments:old?.payments,date:$("loanDate").value,note:$("loanNote").value.trim()});
+  await put("loans",{id,direction:$("loanDirection").value,person:$("loanPerson").value.trim(),amount,repaid:old?.repaid||0,payments:old?.payments,date:$("loanDate").value,due:$("loanDue").value,note:$("loanNote").value.trim()});
   $("loanFormBox").classList.add("hidden");renderAll();toast("Loan saved.");
 };
 
@@ -289,6 +318,52 @@ function renderReports(tx){
 }
 $("reportMonth").onchange=renderAll;
 $("periodCat").onchange=()=>{saveSettings({periodCat:$("periodCat").value});renderAll()};
+/* ---------- bills & reminders ---------- */
+const dayDiff=ds=>Math.round((new Date(ds+"T12:00:00")-new Date(today()+"T12:00:00"))/864e5);
+function nextDue(b){
+  if(b.repeat==="once")return b.paidOn?null:b.date;
+  const day=+b.date.slice(8,10);let y=+b.date.slice(0,4),m=+b.date.slice(5,7)-1;
+  for(let i=0;i<1200;i++){const dim=new Date(y,m+1,0).getDate(),ds=`${y}-${pad(m+1)}-${pad(Math.min(day,dim))}`;if(!b.paidThrough||ds>b.paidThrough)return ds;m++;if(m>11){m=0;y++}}
+}
+function dueBadge(ds){const d=dayDiff(ds);return d<0?`<span class="pill red">Overdue ${-d} ${-d===1?"day":"days"}</span>`:d===0?'<span class="pill red">Due today</span>':d<=7?`<span class="pill yellow">In ${d} ${d===1?"day":"days"}</span>`:`<span class="pill">${dateLabel(ds)}</span>`}
+function dueItems(bills,loans){
+  const items=[];
+  for(const b of bills){const d=nextDue(b);if(d)items.push({kind:"bill",id:b.id,due:d,title:b.name,sub:`${money(b.amount)} · ${b.repeat==="once"?"One-time":"Monthly"}`,b})}
+  for(const l of loans){const r=l.amount-(l.payments?.length?sum(l.payments):(l.repaid||0));if(l.due&&r>0)items.push({kind:"loan",id:l.id,due:l.due,title:l.direction==="given"?`${l.person} should pay you`:`You should pay ${l.person}`,sub:`${money(r)} remaining`,l})}
+  return items.sort((a,b)=>a.due.localeCompare(b.due));
+}
+function renderReminders(bills,loans){
+  const items=dueItems(bills,loans),paidOnce=bills.filter(b=>b.repeat==="once"&&b.paidOn);
+  $("dueList").innerHTML=(items.length?items.map(it=>`<div class="row" style="flex-wrap:wrap"><div style="flex:1 1 180px;min-width:0"><b>${esc(it.title)}</b> <span class="tag">${it.kind==="bill"?"Bill":"Loan"}</span><div class="muted small">${esc(it.sub)}</div></div><div class="right">${dueBadge(it.due)}</div><div class="actions" style="flex:1 1 100%">${it.kind==="bill"?`<button class="btn sm primary" data-pay-bill="${it.id}">Mark paid</button><button class="btn sm" data-edit-bill="${it.id}">Edit</button><button class="btn sm danger" data-del-bill="${it.id}" aria-label="Delete bill">×</button>`:`<button class="btn sm" data-open-loans="1">Open loan</button>`}</div></div>`).join(""):'<div class="empty">Nothing due. Tap “Add bill” for rent or utilities, or add a due date to a loan.</div>')
+   +paidOnce.map(b=>`<div class="row"><div class="grow"><b>${esc(b.name)}</b> <span class="tag">Paid</span><div class="muted small">${money(b.amount)} · paid ${dateLabel(b.paidOn)}</div></div><button class="btn sm danger" data-del-bill="${b.id}" aria-label="Delete bill">×</button></div>`).join("");
+  document.querySelectorAll("[data-open-loans]").forEach(b=>b.onclick=()=>nav("loans"));
+  document.querySelectorAll("[data-edit-bill]").forEach(b=>b.onclick=()=>{const x=bills.find(y=>y.id===b.dataset.editBill);$("billFormBox").classList.remove("hidden");fillCategorySelects();$("billId").value=x.id;$("billName").value=x.name;$("billAmount").value=x.amount;$("billRepeat").value=x.repeat;$("billDate").value=nextDue(x)||x.date;if(x.category)$("billCategory").value=x.category;$("billTitle").textContent="Edit bill"});
+  document.querySelectorAll("[data-del-bill]").forEach(b=>b.onclick=async()=>{if(confirm("Delete this bill?")){await del("bills",b.dataset.delBill);renderAll()}});
+  document.querySelectorAll("[data-pay-bill]").forEach(b=>b.onclick=async()=>{
+    const x=bills.find(y=>y.id===b.dataset.payBill),due=nextDue(x);if(!x||!due)return;
+    const cat=categories.find(c=>c.id===x.category)||categories.find(c=>c.type==="expense");
+    if(cat)await put("transactions",{id:uid(),type:"expense",amount:x.amount,date:today(),category:cat.id,categoryName:cat.name,party:"",method:"",note:x.name,created:Date.now(),updated:Date.now()});
+    if(x.repeat==="once")x.paidOn=today();else x.paidThrough=due;
+    await put("bills",x);renderAll();toast(x.repeat==="once"?"Marked as paid and recorded.":"Paid. Next one is due next month.");
+  });
+  // home card + more hub
+  const soon=items.filter(it=>dayDiff(it.due)<=7);
+  $("dueCard").classList.toggle("hidden",!soon.length);
+  $("dueTitle").textContent=`Due soon (${soon.length})`;
+  $("dueHome").innerHTML=soon.slice(0,3).map(it=>`<div class="row"><span class="grow">${esc(it.title)}<div class="muted small">${esc(it.sub)}</div></span>${dueBadge(it.due)}</div>`).join("")+(soon.length>3?`<div class="muted small" style="padding-top:8px">and ${soon.length-3} more</div>`:"");
+  $("moreDue").textContent=soon.length?`${soon.length} due soon`:"Bills and loan due dates";
+}
+$("addBillBtn").onclick=()=>{$("billFormBox").classList.remove("hidden");$("billForm").reset();$("billId").value="";$("billDate").value=today();$("billTitle").textContent="New bill";fillCategorySelects();$("billName").focus()};
+$("cancelBill").onclick=()=>$("billFormBox").classList.add("hidden");
+$("billForm").onsubmit=async e=>{
+  e.preventDefault();
+  const id=$("billId").value||uid(),old=(await all("bills")).find(b=>b.id===id);
+  const bill={id,name:$("billName").value.trim(),amount:Number($("billAmount").value),repeat:$("billRepeat").value,date:$("billDate").value,category:$("billCategory").value};
+  // keep payment history only if the schedule is unchanged
+  if(old&&old.repeat===bill.repeat&&old.date===bill.date){bill.paidThrough=old.paidThrough;bill.paidOn=old.paidOn}
+  await put("bills",bill);$("billFormBox").classList.add("hidden");renderAll();toast("Bill saved.");
+};
+
 function periodRows(tx,catId){
   const now=new Date(),wk=ymd(new Date(now.getFullYear(),now.getMonth(),now.getDate()-6)),mo=monthNow(),yr=String(now.getFullYear());
   const l=tx.filter(t=>t.type==="expense"&&t.category===catId);
@@ -325,11 +400,11 @@ $("importFile").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
   try{
     const p=JSON.parse(await f.text());
-    if(p.app!=="Pennywise Money Tracker"||p.formatVersion!==1||!p.data||!stores.every(s=>Array.isArray(p.data[s])))throw 0;
-    for(const s of stores)for(const r of p.data[s])if(!r||typeof r.id!=="string")throw 0;
+    if(p.app!=="Pennywise Money Tracker"||p.formatVersion!==1||!p.data||stores.some(s=>p.data[s]!==undefined&&!Array.isArray(p.data[s])))throw 0;
+    for(const s of stores)for(const r of (p.data[s]||[]))if(!r||typeof r.id!=="string")throw 0;
     if(!confirm("Restore this backup? Current tracker data will be replaced."))return;
-    for(const s of stores){await clearStore(s);for(const r of p.data[s])await put(s,r)}
-    settings=(await all("settings")).find(x=>x.id==="main")||{};currency=settings.currency||"৳";$("currency").value=currency;themeSet(settings.theme||"light");
+    for(const s of stores){await clearStore(s);for(const r of (p.data[s]||[]))await put(s,r)}
+    settings=(await all("settings")).find(x=>x.id==="main")||{};currency=settings.currency||"৳";$("currency").value=currency;applyLook();
     await initDefaults();await renderAll();toast("Backup restored.");
   }catch{toast("Invalid or unsupported backup file.")}
 };
@@ -337,8 +412,63 @@ $("folderBtn").onclick=async()=>{if(!window.showDirectoryPicker){toast("Folder a
 $("folderSaveBtn").onclick=async()=>{if(!folder){toast("Choose a folder first.");return}try{const f=await folder.getFileHandle(`pennywise-backup-${today()}-${Date.now()}.json`,{create:true}),w=await f.createWritable();await w.write(JSON.stringify(await payload(),null,2));await w.close();await saveSettings({lastBackup:new Date().toISOString()});renderAll();toast("Backup saved to folder.")}catch{toast("Could not write to that folder.")}};
 $("saveCurrency").onclick=async()=>{currency=$("currency").value;await saveSettings({currency});renderAll();toast("Currency updated.")};
 function syncBar(){const bg=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();document.querySelector('meta[name="theme-color"]')?.setAttribute("content",bg)}
-function themeSet(t){const a=t==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=a;$("theme").value=t;syncBar()}
-$("saveTheme").onclick=async()=>{await saveSettings({theme:$("theme").value});themeSet($("theme").value);toast("Theme saved.")};
+/* ---------- app lock ---------- */
+const hashPin=async(pin,salt)=>{const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pin));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("")};
+let lockBuf="",fails=0,lockedUntil=0,hiddenAt=0,pinMode="set";
+function drawDots(){const n=settings.pinLen||4;$("lockDots").innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<lockBuf.length?"f":""}"></i>`).join("")}
+function showLock(){if(!settings.pinHash)return;lockBuf="";$("lockMsg").textContent="Your records are locked.";drawDots();$("lock").classList.remove("hidden");document.body.style.overflow="hidden"}
+function hideLock(){$("lock").classList.add("hidden");document.body.style.overflow="";lockBuf="";fails=0}
+async function pressKey(k){
+  if(Date.now()<lockedUntil){$("lockMsg").textContent=`Too many tries. Wait ${Math.ceil((lockedUntil-Date.now())/1000)}s.`;return}
+  if(k==="del")lockBuf=lockBuf.slice(0,-1);else if(lockBuf.length<(settings.pinLen||4))lockBuf+=k;
+  drawDots();
+  if(lockBuf.length===(settings.pinLen||4)){
+    if(await hashPin(lockBuf,settings.pinSalt)===settings.pinHash){hideLock();return}
+    fails++;lockBuf="";drawDots();$("lockDots").classList.remove("shake");void $("lockDots").offsetWidth;$("lockDots").classList.add("shake");
+    if(fails>=5){lockedUntil=Date.now()+30000;fails=0;$("lockMsg").textContent="Too many tries. Wait 30 seconds."}else $("lockMsg").textContent="Wrong PIN. Try again.";
+  }
+}
+$("lockKeys").innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join("")+'<span></span><button data-k="0">0</button><button class="ghost" data-k="del" aria-label="Delete">⌫</button>';
+$("lockKeys").onclick=e=>{const b=e.target.closest("[data-k]");if(b)pressKey(b.dataset.k)};
+document.addEventListener("keydown",e=>{if($("lock").classList.contains("hidden"))return;if(/^[0-9]$/.test(e.key))pressKey(e.key);else if(e.key==="Backspace")pressKey("del")});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(settings.pinHash&&hiddenAt&&Date.now()-hiddenAt>60000)showLock()});
+$("forgotPin").onclick=async()=>{
+  if(!confirm("Erase ALL data in this app and remove the PIN? You can restore a backup file afterwards. This cannot be undone."))return;
+  for(const st of stores)await clearStore(st);settings={};currency="৳";await initDefaults();hideLock();applyLook();await renderAll();updatePinUI();toast("App data erased. You can restore a backup now.");
+};
+function updatePinUI(){const on=!!settings.pinHash;$("pinStatus").textContent=on?"PIN is on. The app locks when you open it or return after a minute away.":"Ask for a PIN when the app opens.";$("pinSetBtn").textContent=on?"Change PIN":"Set PIN";$("pinOffBtn").classList.toggle("hidden",!on)}
+function openPin(mode){
+  if(!crypto?.subtle){toast("PIN lock needs a secure page (https). Use your installed app link.");return}
+  pinMode=mode;$("pinForm").reset();$("pinFormBox").classList.remove("hidden");
+  const has=!!settings.pinHash;
+  $("pinCurWrap").classList.toggle("hidden",!has);$("pinCur").required=has;
+  $("pinNewWrap").classList.toggle("hidden",mode==="off");$("pinNew2Wrap").classList.toggle("hidden",mode==="off");
+  $("pinNew").required=$("pinNew2").required=mode!=="off";
+  $("pinTitle").textContent=mode==="off"?"Turn off PIN":has?"Change PIN":"Set a PIN";
+  ($(has?"pinCur":"pinNew")).focus();
+}
+$("pinSetBtn").onclick=()=>openPin("set");$("pinOffBtn").onclick=()=>openPin("off");$("cancelPin").onclick=()=>$("pinFormBox").classList.add("hidden");
+$("pinForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(settings.pinHash&&await hashPin($("pinCur").value,settings.pinSalt)!==settings.pinHash){toast("Current PIN is wrong.");return}
+  if(pinMode==="off"){await saveSettings({pinHash:"",pinSalt:"",pinLen:0});toast("PIN turned off.")}
+  else{
+    const a=$("pinNew").value,b=$("pinNew2").value;
+    if(!/^[0-9]{4,6}$/.test(a)){toast("Use 4 to 6 digits.");return}
+    if(a!==b){toast("The two PINs do not match.");return}
+    const salt=uid();await saveSettings({pinSalt:salt,pinHash:await hashPin(a,salt),pinLen:a.length});toast("PIN saved.");
+  }
+  $("pinFormBox").classList.add("hidden");updatePinUI();
+};
+
+const PALETTES=[["green","Forest","boys","#1d7a58"],["blue","Ocean","boys","#2563b8"],["slate","Charcoal","boys","#2f3a46"],["pink","Blossom","girls","#d6457f"],["lilac","Lilac","girls","#7a56d6"],["peach","Peach","girls","#e0663a"]];
+function themeSet(t){const a=t==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=a;$("theme").value=t;syncBar();themeIcons()}
+function paletteSet(p){if(!PALETTES.some(x=>x[0]===p))p="green";document.documentElement.dataset.palette=p;renderSwatches(p);syncBar()}
+function applyLook(){themeSet(settings.theme||"light");paletteSet(settings.palette||"green")}
+// toggle icon follows the mode: moon in light mode (tap for dark), sun in dark mode (tap for light)
+function themeIcons(){const dark=document.documentElement.dataset.theme==="dark";$("themeBtnTop").textContent=dark?"☀":"☾";$("themeBtnTop").setAttribute("aria-label",dark?"Switch to light mode":"Switch to dark mode");$("themeBtn").textContent=dark?"☀ Light mode":"☾ Dark mode"}
+function renderSwatches(cur){for(const [box,g] of [["swBoys","boys"],["swGirls","girls"]])$(box).innerHTML=PALETTES.filter(p=>p[2]===g).map(p=>`<button class="sw ${p[0]===cur?"on":""}" data-p="${p[0]}" aria-label="${p[1]} theme"><i style="background:${p[3]}"></i>${p[1]}</button>`).join("");document.querySelectorAll(".sw").forEach(b=>b.onclick=async()=>{paletteSet(b.dataset.p);await saveSettings({palette:b.dataset.p})})}
+$("theme").onchange=async()=>{themeSet($("theme").value);await saveSettings({theme:$("theme").value})};
 $("themeBtnTop").onclick=$("themeBtn").onclick=async()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";themeSet(next);await saveSettings({theme:next})};
 async function updateStorage(){if(navigator.storage?.estimate){try{const e=await navigator.storage.estimate();$("storageEstimate").textContent=`${(e.usage/1048576).toFixed(2)} MB / ${(e.quota/1048576).toFixed(0)} MB`}catch{}}}
 $("persistBtn").onclick=async()=>{if(navigator.storage?.persist){const ok=await navigator.storage.persist();toast(ok?"Persistent storage granted.":"Browser did not grant persistent storage.")}else toast("Not supported by this browser.")};
@@ -352,7 +482,7 @@ if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWor
   try{
     db=await openDB();await initDefaults();
     settings=(await all("settings")).find(x=>x.id==="main")||{};
-    currency=settings.currency||"৳";$("currency").value=currency;themeSet(settings.theme||"light");
+    currency=settings.currency||"৳";$("currency").value=currency;applyLook();updatePinUI();if(settings.pinHash)showLock();
     $("txnDate").value=today();$("loanDate").value=today();
     $("net").textContent=navigator.onLine?"Online · local storage":"Offline · local storage";
     const h=location.hash.slice(1);nav(titles[h]?h:"dashboard");
