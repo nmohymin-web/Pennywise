@@ -497,8 +497,8 @@ $("pinForm").onsubmit=async e=>{
   $("pinFormBox").classList.add("hidden");updatePinUI();
 };
 
-const PALETTES=[["green","Classic","std","#1d7a58","#f6f7f4"],["sport","Bold & sporty","boys","#e11d2e","#eef0f3"],["exec","Classy executive","boys","#1f3a5f","#b08d3c"],["tech","Tech terminal","boys","#0b7a43","#060a08"],["funny","Funny & playful","boys","#ff7a00","#fff4d6"],["dreamy","Soft & dreamy","girls","#9b5de5","#ffe3f1"],["rosegold","Elegant rose-gold","girls","#b76e79","#c9a24a"],["bubbly","Cute & bubbly","girls","#ff4f9a","#ffdcec"],["botanical","Fresh botanical","girls","#547a4a","#e0ebd4"]];
-const OLD_PALETTE={blue:"sport",slate:"exec",pink:"dreamy",lilac:"bubbly",peach:"rosegold"};
+const PALETTES=[["green","Classic","std","#1d7a58","#e3f1ea"],["blue","Ocean","boys","#2563eb","#e3ecfd"],["slate","Graphite","boys","#3f4a59","#e6e9ed"],["navy","Navy","boys","#1f3a6b","#e2e8f4"],["pink","Blossom","girls","#c2467a","#fbe3ec"],["lilac","Lilac","girls","#7a5cc7","#ece6fa"],["peach","Peach","girls","#d2693f","#fbe6da"]];
+const OLD_PALETTE={sport:"blue",exec:"navy",tech:"slate",funny:"blue",dreamy:"lilac",rosegold:"pink",bubbly:"pink",botanical:"peach"};
 function themeSet(t){const a=t==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=a;$("theme").value=t;syncBar();themeIcons()}
 function paletteSet(p){p=OLD_PALETTE[p]||p;if(!PALETTES.some(x=>x[0]===p))p="green";document.documentElement.dataset.palette=p;renderSwatches(p);syncBar()}
 function applyLook(){const pal=OLD_PALETTE[settings.palette]||settings.palette||"green";themeSet(settings.theme||"light");paletteSet(pal);try{localStorage.setItem("pw_theme",settings.theme||"light");localStorage.setItem("pw_palette",pal)}catch{}}
