@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f4"><meta name="description" content="Private offline-first money tracker">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pennywise"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png">
+<title>Pennywise — Personal Money Tracker</title>
+<script>try{var d=document.documentElement,t=localStorage.getItem("pw_theme"),p=localStorage.getItem("pw_palette");p=({sport:"blue",exec:"navy",tech:"slate",funny:"blue",dreamy:"lilac",rosegold:"pink",bubbly:"pink",botanical:"peach"})[p]||p;if(t==="system")t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";if(t)d.dataset.theme=t;if(p)d.dataset.palette=p;if(localStorage.getItem("pw_lock")==="1")d.classList.add("locked")}catch(e){}</script>
+<style>
+/* Layout: slim sidebar on desktop, bottom tabs on phone, one floating + for adding a transaction. */
+:root{color-scheme:light;--bg:#f6f7f4;--panel:#fff;--panel2:#f0f2ee;--text:#1b211d;--muted:#69726c;--line:#e6e9e3;--accent:#1d7a58;--accent-ink:#fff;--soft:#e4f1ea;--green:#1d7a58;--red:#c0443a;--yellow:#9a6a12;--shadow:0 1px 2px #1b211d0d,0 8px 24px #1b211d0d;--r:16px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",sans-serif;--fonth:var(--font);--fontn:var(--font);--fwh:700;--tt:none;--trk:-.01em;--rb:10px;--rt:999px;--rp:99px;--rf:50%;--bd:1px solid var(--line);--panel-solid:var(--panel);--inputbg:var(--bg);--accent2:var(--accent);--ink:var(--text);--bgimg:none}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101412;--panel:#171c19;--panel2:#1f2622;--text:#e9eeea;--muted:#92a097;--line:#28312c;--accent:#5fc59a;--accent-ink:#0c1a13;--soft:#1c2c24;--green:#5fc59a;--red:#f08a80;--yellow:#e3b861;--shadow:0 1px 2px #0006,0 8px 24px #0004}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+h1{font-size:22px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em}h2{font-size:18px;margin:0}h3{font-size:14px;margin:0;font-weight:650}
+.muted{color:var(--muted)}.small{font-size:12.5px}.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}.hidden{display:none!important}
+.app{min-height:100vh;display:grid;grid-template-columns:200px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100vh;padding:22px 14px;display:flex;flex-direction:column;gap:22px;border-right:1px solid var(--line)}
+.brand{font-weight:750;letter-spacing:.02em;padding:0 10px;font-size:16px}.brand span{color:var(--accent)}
+.nav{display:grid;gap:2px}
+.nav button,.mobile button{border:0;background:none;color:var(--muted);text-align:left;padding:10px 12px;border-radius:10px;display:flex;gap:11px;align-items:center;font-weight:550}
+.nav button:hover{background:var(--panel2);color:var(--text)}
+.nav button.active{background:var(--soft);color:var(--accent);font-weight:650}
+.ni{width:18px;text-align:center;font-size:16px}
+.sidefoot{margin-top:auto;padding:0 6px}
+main{padding:26px clamp(16px,4vw,44px) 110px;width:100%;max-width:980px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.iconbtn{border:1px solid var(--line);background:var(--panel);border-radius:10px;width:38px;height:38px;display:grid;place-items:center;font-size:16px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 14px;font-weight:600;min-height:38px}
+.btn:hover{background:var(--panel2)}.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.btn.primary:hover{filter:brightness(1.06)}
+.btn.danger{color:var(--red)}.btn.sm{padding:5px 10px;font-size:12.5px;min-height:30px}.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.view{display:none}.view.active{display:block}
+.seg{display:inline-flex;background:var(--panel2);border-radius:11px;padding:3px;gap:2px;margin-bottom:18px}
+.seg button{border:0;background:none;color:var(--muted);padding:7px 14px;border-radius:9px;font-weight:600;font-size:13.5px}
+.seg button.active{background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0;box-shadow:var(--shadow)}
+.span2,.span3,.span4{grid-column:1/-1}
+.cardtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.metric{font-size:26px;font-weight:720;letter-spacing:-.02em;margin:4px 0 0;overflow-wrap:anywhere;line-height:1.2}
+.hero{margin-bottom:14px}
+.hero .big{font-size:38px;font-weight:750;letter-spacing:-.03em;line-height:1.15;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.stats b{display:block;font-size:17px;margin-top:2px;overflow-wrap:anywhere}
+.stack{display:grid;gap:14px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field{display:grid;gap:5px;min-width:0}.field.full{grid-column:1/-1}
+.field label{font-size:12.5px;font-weight:650;color:var(--muted)}
+.field input,.field select,.field textarea,.search,select.btn{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:42px}
+select.btn{width:auto;font-weight:600;background:var(--panel)}
+.search{min-width:0;flex:1 1 180px}
+/* forms open as a centred popup */
+.formbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 24px 60px #0003;position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.formbox>h3{font-size:17px;margin-bottom:14px}
+body:has(.formbox:not(.hidden)){overflow:hidden}
+body:has(.formbox:not(.hidden))::before{content:"";position:fixed;inset:0;background:#0f1411a6;z-index:35}
+.amountfield input{font-size:28px;font-weight:700;padding:12px 14px;min-height:60px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.grow{flex:1;min-width:0}.grow b{overflow-wrap:anywhere}
+.right{text-align:right;flex:none}.right .actions{justify-content:flex-end;margin-top:4px;gap:6px}
+.daylabel{font-size:12px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:16px 0 4px}.daylabel:first-child{padding-top:2px}
+.amount{font-weight:700;white-space:nowrap}
+.tag{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);white-space:nowrap}
+.empty{text-align:center;border:1px dashed var(--line);padding:22px;border-radius:12px;color:var(--muted)}
+.note{background:var(--panel2);padding:11px 13px;border-radius:11px;color:var(--muted);font-size:12.5px;margin-top:12px}
+.barrow{display:grid;grid-template-columns:minmax(80px,1fr) 2fr auto;gap:10px;align-items:center;margin:11px 0;font-size:13px}
+.bar,.progress{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.progress{margin:10px 0}.progress i{display:block;height:100%;background:var(--accent);border-radius:99px}.progress i.warn{background:var(--yellow)}.progress i.over{background:var(--red)}
+.tablewrap{overflow-x:auto}.table{width:100%;border-collapse:collapse;min-width:440px}.table th,.table td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:13px}.table th{color:var(--muted);font-weight:600}
+.trend{display:flex;align-items:flex-end;gap:10px;height:140px;margin-top:12px}.tcol{flex:1;min-width:0;display:grid;grid-template-rows:1fr auto;height:100%;gap:6px;text-align:center}.tbars{display:flex;align-items:flex-end;justify-content:center;gap:4px;min-height:0}.tbars i{display:block;width:40%;max-width:22px;border-radius:5px 5px 0 0;min-height:2px}.tbars .ti{background:var(--green)}.tbars .te{background:var(--red)}.tcol small{color:var(--muted);font-size:11px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:10px}.legend b{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.banner{background:var(--soft);border-radius:12px;padding:11px 14px;margin-bottom:14px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.fab{position:fixed;z-index:20;right:max(18px,env(safe-area-inset-right));bottom:24px;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);font-size:30px;line-height:1;box-shadow:0 8px 24px #0000004d;display:grid;place-items:center}
+.fab:hover{filter:brightness(1.07)}
+.mobile{display:none}
+.toast{display:none;position:fixed;z-index:60;bottom:96px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:11px 16px;border-radius:10px;box-shadow:var(--shadow);max-width:90vw;font-size:14px}.toast.show{display:block}
+#categoryLists{grid-template-columns:minmax(0,1fr)}
+@media(max-width:760px){
+ .app{display:block}aside{display:none}
+ main{padding:18px 16px calc(120px + env(safe-area-inset-bottom))}
+ .mobile{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;z-index:30;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ .mobile button{flex-direction:column;gap:1px;font-size:11px;padding:6px 2px;justify-content:center;align-items:center;border-radius:10px}
+ .mobile button.active{color:var(--accent)}.mobile .ni{font-size:19px}
+ .fab{bottom:calc(76px + env(safe-area-inset-bottom))}
+ .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+ .grid{grid-template-columns:minmax(0,1fr)}.hero .big{font-size:34px}
+ .formgrid{grid-template-columns:minmax(0,1fr)}.formbox{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:92dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+}
+.tilebtn{text-align:left;width:100%;cursor:pointer;display:block;font:inherit;color:inherit}.tilebtn.row{display:flex}.tilebtn:hover{background:var(--panel2)}
+.back{margin-bottom:14px;color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;margin:0 -2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600;color:var(--text)}
+.sechead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 10px}.sechead:first-child{margin-top:0}
+@media(max-width:760px){.grid.pair{grid-template-columns:repeat(2,minmax(0,1fr))}.pair .span2{grid-column:1/-1}.pair .tilebtn .metric{font-size:21px}}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px}
+.sw{display:grid;justify-items:center;gap:5px;border:0;background:none;color:var(--muted);font-size:11.5px;font-weight:600;width:64px;padding:4px 0}
+.sw i{display:block;width:40px;height:40px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
+.sw.on{color:var(--text)}.sw.on i{box-shadow:0 0 0 2.5px var(--accent)}
+.lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:24px}
+.lockbox{width:min(320px,100%);text-align:center}
+.lockbox h2{margin:6px 0 4px}.dots{display:flex;justify-content:center;gap:14px;margin:22px 0 8px;min-height:16px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted)}.dots i.f{background:var(--accent);border-color:var(--accent)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.keys button{width:72px;height:72px;justify-self:center;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:22px;font-weight:600}
+.keys button.ghost{border:0;background:none;color:var(--muted);font-size:14px}
+.shake{animation:shake .3s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pill{display:inline-block;font-size:11.5px;font-weight:650;padding:3px 9px;border-radius:999px;background:var(--panel2)}
+.pill.red{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}.pill.yellow{background:color-mix(in srgb,var(--yellow) 18%,transparent);color:var(--yellow)}
+.datechips{display:flex;gap:6px;margin-top:6px}.datechips .chip{padding:5px 11px;font-size:12px}
+html.locked .app,html.locked .fab,html.locked .mobile,html.locked .toast,html.locked .formbox{visibility:hidden}
+html.locked #lock.hidden{display:grid!important}
+/* long text always wraps inside its card */
+.grid>*,.stack>*,.card,.cardtop>*{min-width:0}
+.cardtop{flex-wrap:wrap}.cardtop h3{flex:1 1 140px;overflow-wrap:anywhere}
+.card h3,.card b,.card .muted,.metric,.row .grow{overflow-wrap:anywhere}
+.tag{white-space:normal;max-width:100%;text-align:center}
+.card .progress+div{overflow-wrap:anywhere}
+/* app feel */
+html{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{-webkit-touch-callout:none;touch-action:manipulation;padding-top:env(safe-area-inset-top)}
+button,.nav,.mobile,.seg,.daylabel,.tag,h1,h2,h3{-webkit-user-select:none;user-select:none}
+input,select,textarea{font-size:16px}
+button{transition:transform .08s ease,background-color .15s ease,filter .15s ease}
+button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
+.top{position:sticky;top:env(safe-area-inset-top);z-index:15;margin:-26px calc(-1*clamp(16px,4vw,44px)) 16px;padding:14px clamp(16px,4vw,44px);background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+@media(max-width:760px){
+ .top{margin:-18px -16px 14px;padding:14px 16px}
+ h1{font-size:28px;letter-spacing:-.02em}
+  .nav button,.btn,.seg button{min-height:44px}.btn.sm{min-height:36px}
+ .mobile{padding-top:8px;background:color-mix(in srgb,var(--panel) 92%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+ .mobile button.active .ni{transform:translateY(-1px) scale(1.12)}
+ .mobile .ni{transition:transform .15s ease}
+ .formbox{animation:sheet .22s cubic-bezier(.2,.8,.2,1)}
+ @keyframes sheet{from{transform:translateY(40%);opacity:.6}to{transform:none;opacity:1}}
+}
+@media(display-mode:standalone){.footer{display:none}}
+@media(prefers-reduced-motion:no-preference){.view.active{animation:fade .18s ease}@keyframes fade{from{opacity:.4}to{opacity:1}}}
+:root[data-palette=blue]{--bg:#f3f6fa;--panel:#fff;--panel2:#e9eef5;--line:#dbe3ee;--accent:#2563eb;--accent-ink:#fff;--soft:#e3ecfd}
+:root[data-theme=dark][data-palette=blue]{--bg:#0c1118;--panel:#141b25;--panel2:#1b2431;--line:#263142;--accent:#6aa0ff;--accent-ink:#0b0b0b;--soft:#16243d}
+:root[data-palette=slate]{--bg:#f4f5f6;--panel:#fff;--panel2:#eceef0;--line:#dde0e4;--accent:#3f4a59;--accent-ink:#fff;--soft:#e6e9ed}
+:root[data-theme=dark][data-palette=slate]{--bg:#0e1012;--panel:#171a1e;--panel2:#1f2328;--line:#2b3038;--accent:#aab4c3;--accent-ink:#0b0b0b;--soft:#232830}
+:root[data-palette=navy]{--bg:#f4f5f8;--panel:#fff;--panel2:#eaedf3;--line:#d9dee8;--accent:#1f3a6b;--accent-ink:#fff;--soft:#e2e8f4}
+:root[data-theme=dark][data-palette=navy]{--bg:#0b1019;--panel:#121a28;--panel2:#192335;--line:#243148;--accent:#8fb0ee;--accent-ink:#0b0b0b;--soft:#18243d}
+:root[data-palette=pink]{--bg:#fcf5f7;--panel:#fff;--panel2:#f7ebef;--line:#efdce3;--accent:#c2467a;--accent-ink:#fff;--soft:#fbe3ec}
+:root[data-theme=dark][data-palette=pink]{--bg:#170e12;--panel:#21151a;--panel2:#2b1b22;--line:#3a2630;--accent:#f08bb4;--accent-ink:#0b0b0b;--soft:#3a1a29}
+:root[data-palette=lilac]{--bg:#f8f6fc;--panel:#fff;--panel2:#f0ecf8;--line:#e3dcf0;--accent:#7a5cc7;--accent-ink:#fff;--soft:#ece6fa}
+:root[data-theme=dark][data-palette=lilac]{--bg:#110e18;--panel:#191524;--panel2:#221c31;--line:#2f2742;--accent:#b9a1f5;--accent-ink:#0b0b0b;--soft:#272040}
+:root[data-palette=peach]{--bg:#fcf6f2;--panel:#fff;--panel2:#f8ede6;--line:#efdfd4;--accent:#d2693f;--accent-ink:#fff;--soft:#fbe6da}
+:root[data-theme=dark][data-palette=peach]{--bg:#16100c;--panel:#201813;--panel2:#2a2019;--line:#3a2d24;--accent:#f4a27c;--accent-ink:#0b0b0b;--soft:#3a2316}
+/* design language: every theme changes shapes, type, borders and shadows through these tokens */
+body{font-family:var(--font);background-color:var(--bg);background-image:var(--bgimg);background-size:cover;background-attachment:fixed}
+h1,h2,h3,.brand,.formbox>h3,.lockbox h2{font-family:var(--fonth);font-weight:var(--fwh);text-transform:var(--tt);letter-spacing:var(--trk)}
+h1{font-style:var(--h1s,normal)}
+.metric,.hero .big,.amount,.stats b,.right b,.barrow b{font-family:var(--fontn)}
+.brand span{color:var(--accent2)}
+.card{border:var(--bd);border-top:var(--bdt,var(--bd));border-left:var(--bdl,var(--bd));border-radius:var(--r);box-shadow:var(--shadow);-webkit-backdrop-filter:var(--blur,none);backdrop-filter:var(--blur,none)}
+.btn,.iconbtn,.field input,.field select,.field textarea,.search,select.btn,.chip{border:var(--bdi,1px solid var(--line))}
+.btn.primary{border-color:var(--bdp,var(--accent))}
+.btn,.iconbtn,.field input,.field select,.field textarea,.search,select.btn,.nav button{border-radius:var(--rb)}
+.seg{border-radius:calc(var(--rb) + 3px)}.seg button{border-radius:var(--rb)}
+.btn{box-shadow:var(--btnsh,none)}.btn.primary{box-shadow:var(--btnshp,var(--btnsh,none))}.btn:active{box-shadow:var(--btnsh-a,none)}
+button:active{transform:var(--press,scale(.96))}
+.field input,.field select,.field textarea,.search{background:var(--inputbg)}
+.tag,.pill,.chip{border-radius:var(--rt)}
+.bar,.progress,.bar>i,.progress i{border-radius:var(--rp)}
+.fab{border-radius:var(--rf);box-shadow:var(--fabsh,0 8px 24px #0000004d)}.fab:active{transform:var(--press,scale(.92))}
+.keys button{border-radius:var(--rf)}
+.formbox{background:var(--panel-solid);border:var(--bd);border-radius:var(--r)}
+.lock{background-color:var(--bg);background-image:var(--bgimg)}
+.mobile{background:color-mix(in srgb,var(--panel-solid) 94%,transparent)}
+.empty,.note,.banner{border-radius:calc(var(--rb) + 2px)}
+.toast{border-radius:var(--rb)}
+@media(max-width:760px){.formbox{border-radius:26px 26px 0 0}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+ <div class="brand">Penny<span>wise</span></div>
+ <nav class="nav" id="sideNav" aria-label="Main">
+  <button class="active" data-view="dashboard"><span class="ni">⌂</span>Home</button>
+  <button data-view="transactions"><span class="ni">⇄</span>Activity</button>
+  <button data-view="loans"><span class="ni">⇆</span>Loans</button>
+  <button data-view="budgets"><span class="ni">◎</span>Goals</button>
+  <button data-view="more"><span class="ni">⋯</span>More</button>
+ </nav>
+ <div class="sidefoot"><button class="btn" id="themeBtn" style="width:100%">☾ Dark mode</button></div>
+</aside>
+<main>
+ <header class="top"><h1 id="viewTitle">Overview</h1><button class="iconbtn" id="themeBtnTop" aria-label="Toggle dark mode">☾</button></header>
+
+<section class="view active" id="dashboard">
+ <div class="banner hidden" id="backupBanner"><span id="backupMsg"></span><button class="btn sm primary" id="bannerBackup">Download backup</button></div>
+ <button class="card tilebtn hidden" id="goalAlertCard" data-view="budgets" style="margin-bottom:14px"><div class="cardtop"><h3>Goal alerts</h3><span class="muted small">Open ›</span></div><div id="goalAlertList"></div></button>
+ <button class="card tilebtn hidden" id="dueCard" data-view="reminders" style="margin-bottom:14px"><div class="cardtop"><h3 id="dueTitle">Due soon</h3><span class="muted small">Open ›</span></div><div id="dueHome"></div></button>
+ <article class="card hero">
+  <div class="muted small">Net this month · income minus expenses</div>
+  <div class="big" id="mNet">৳0</div>
+  <div class="stats">
+   <div><span class="muted small">Income</span><b class="green" id="mIncome">৳0</b></div>
+   <div><span class="muted small">Spent</span><b class="red" id="mExpense">৳0</b></div>
+   <div><span class="muted small">Saved</span><b id="mSavings">৳0</b></div>
+  </div>
+ </article>
+ <div class="grid pair" style="margin-bottom:14px">
+  <button class="card tilebtn" data-view="loans"><span class="muted small">Money I gave (to get back)</span><div class="metric green" id="homeGiven">৳0</div><span class="muted small" id="homeGivenSub">No loans given</span></button>
+  <button class="card tilebtn" data-view="loans"><span class="muted small">Money I owe (my debts)</span><div class="metric red" id="homeOwe">৳0</div><span class="muted small" id="homeOweSub">No debts</span></button>
+  <article class="card span2"><div class="cardtop"><h3>Pocket money</h3><span class="tag">Week · month · year</span></div><div id="pocketHome"></div></article>
+ </div>
+ <div class="grid">
+  <article class="card"><div class="cardtop"><h3>Where your money goes</h3><span class="tag">This month</span></div><div id="dashBreakdown" class="muted small">No expenses recorded yet.</div></article>
+  <article class="card"><div class="cardtop"><h3>Recent</h3><button class="btn sm" data-view="transactions">View all</button></div><div id="recent"></div></article>
+  <article class="card span2"><div class="cardtop"><h3>Last 6 months</h3></div><div id="dashTrend"></div></article>
+  <article class="card span2"><h3>Check-in</h3><div id="insightBox" class="muted small" style="margin-top:6px">Add your first income and expense to start seeing insights.</div></article>
+ </div>
+</section>
+
+<section class="view" id="transactions">
+ <div class="toolbar"><input class="search" id="txnSearch" type="search" placeholder="Search" aria-label="Search transactions"><select class="btn" id="filterMonth"><option value="all">All time</option></select><select class="btn" id="filterType"><option value="all">All types</option><option value="income">Income</option><option value="expense">Expense</option><option value="saving">Savings</option></select><button class="btn" id="csvBtn">Export CSV</button></div>
+ <div id="txnTable"></div>
+</section>
+
+<section class="view" id="budgets">
+ <div class="sectionhead"><span class="muted small">Monthly budgets and targets for shopping, savings and trips.</span><button class="btn primary" id="addGoalBtn">＋ Add goal</button></div>
+ <div class="chips" id="goalChips"><button class="chip" data-area="Shopping">＋ Shopping</button><button class="chip" data-area="Savings — liquid">＋ Savings (liquid)</button><button class="chip" data-area="Savings — investment">＋ Savings (investment)</button><button class="chip" data-area="Trips — domestic">＋ Trip (domestic)</button><button class="chip" data-area="Trips — international">＋ Trip (international)</button><button class="chip" data-area="__budget">＋ Monthly budget</button></div>
+ <div class="formbox hidden" id="goalFormBox"><h3 id="goalTitle">New budget or target</h3><form id="goalForm" class="formgrid"><input type="hidden" id="goalId"><div class="field full"><label for="goalName">Name *</label><input id="goalName" maxlength="60" required placeholder="e.g. Cox's Bazar trip"></div><div class="field"><label for="goalType">Type</label><select id="goalType"><option value="budget">Monthly spending budget</option><option value="target">Target (savings / spending goal)</option></select></div><div class="field"><label for="goalAmount">Amount *</label><input id="goalAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="field"><label for="goalGroup">Target area</label><select id="goalGroup"><option value="">General</option><option>Shopping</option><option>Savings — liquid</option><option>Savings — investment</option><option>Trips — domestic</option><option>Trips — international</option></select></div><div class="field"><label for="goalCategory">Linked category (counts toward progress)</label><select id="goalCategory"><option value="">Not linked</option></select></div><div class="field full" id="goalDateWrap"><label for="goalDate">Target date (optional, leave empty if none)</label><div class="actions" style="flex-wrap:nowrap"><input id="goalDate" type="date" style="flex:1;min-width:0"><button type="button" class="btn sm" id="clearGoalDate">No date</button></div></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelGoal">Cancel</button></div></form></div>
+ <div id="goalList"></div>
+</section>
+
+<section class="view" id="loans">
+ <div class="actions" style="margin-bottom:14px"><button class="btn primary" id="addLoanGiven">＋ I gave a loan</button><button class="btn primary" id="addLoanTaken" style="background:var(--red);border-color:var(--red)">＋ I borrowed</button></div>
+ <div class="formbox hidden" id="loanFormBox"><h3 id="loanTitle">Record a loan</h3><form id="loanForm" class="formgrid"><input type="hidden" id="loanId"><div class="field"><label for="loanDirection">Direction</label><select id="loanDirection"><option value="given">I lent money</option><option value="taken">I borrowed money</option></select></div><div class="field"><label for="loanPerson">Person *</label><input id="loanPerson" required maxlength="70"></div><div class="field"><label for="loanAmount">Amount *</label><input id="loanAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="field"><label for="loanDate">Date *</label><input id="loanDate" type="date" required></div><div class="field full"><label for="loanDue">Due date (optional)</label><input id="loanDue" type="date"></div><div class="field full"><label for="loanNote">Note</label><input id="loanNote" maxlength="120"></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelLoan">Cancel</button></div></form></div>
+ <div class="formbox hidden" id="repayFormBox"><h3 id="repayTitle">Record repayment</h3><form id="repayForm" class="formgrid"><input type="hidden" id="repayLoan"><div class="field"><label for="repayAmount">Amount *</label><input id="repayAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="field"><label for="repayDate">Date *</label><input id="repayDate" type="date" required></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelRepay">Cancel</button></div></form></div>
+ <div class="grid" style="margin-bottom:14px"><article class="card"><div class="muted small">Money I gave · others owe me</div><div class="metric green" id="owedToMe">৳0</div></article><article class="card"><div class="muted small">Money I owe · my debts</div><div class="metric red" id="iOwe">৳0</div></article></div>
+ <div class="stack">
+  <div id="loanByPerson" class="stack"></div>
+  <div class="card"><h3>Records and repayments</h3><div id="loanList" style="margin-top:6px"></div></div>
+ </div>
+</section>
+
+<section class="view" id="reports">
+ <button class="btn sm back" data-view="more">‹ More</button>
+ <div class="sectionhead"><span class="muted small">Pick a month to review.</span><select class="btn" id="reportMonth"></select></div>
+ <article class="card hero"><div class="stats" style="border:0;padding:0;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px">
+  <div><span class="muted small">Income</span><b class="green" id="rIncome">৳0</b></div>
+  <div><span class="muted small">Expenses</span><b class="red" id="rExpense">৳0</b></div>
+  <div><span class="muted small">Net</span><b id="rNet">৳0</b></div>
+  <div><span class="muted small">Savings rate</span><b id="rRate">—</b></div>
+ </div></article>
+ <div class="grid">
+  <article class="card span2"><div class="cardtop"><h3>Monthly trend</h3></div><div id="reportTrend"></div></article>
+  <article class="card"><h3>Expense breakdown</h3><div id="reportBreakdown" class="muted small" style="margin-top:8px"></div></article>
+  <article class="card"><div class="cardtop"><h3>Spending by period</h3><select class="btn" id="periodCat" aria-label="Category"></select></div><div id="periodBox"></div></article>
+  <article class="card span2"><h3>Insights</h3><div id="tips" class="muted small" style="margin-top:6px"></div></article>
+ </div>
+</section>
+
+<section class="view" id="more">
+ <div class="stack">
+  <button class="card tilebtn row" data-view="reminders"><span class="grow"><b>Bills &amp; reminders</b><div class="muted small" id="moreDue">Bills and loan due dates</div></span><span class="muted">›</span></button>
+  <button class="card tilebtn row" data-view="categories"><span class="grow"><b>Categories</b><div class="muted small" id="moreCats">Rent, Food, Fund, Salary and more</div></span><span class="muted">›</span></button>
+  <button class="card tilebtn row" data-view="reports"><span class="grow"><b>Reports</b><div class="muted small">Monthly summary, trend and pocket money totals</div></span><span class="muted">›</span></button>
+  <button class="card tilebtn row" data-view="backup"><span class="grow"><b>Backup &amp; settings</b><div class="muted small">Backup, restore, currency, dark mode</div></span><span class="muted">›</span></button>
+ </div>
+</section>
+
+<section class="view" id="reminders">
+ <button class="btn sm back" data-view="more">‹ More</button>
+ <div class="sectionhead"><span class="muted small">Bills you pay and loans with due dates, soonest first.</span><button class="btn primary" id="addBillBtn">＋ Add bill</button></div>
+ <div class="formbox hidden" id="billFormBox"><h3 id="billTitle">New bill</h3><form id="billForm" class="formgrid"><input type="hidden" id="billId"><div class="field full"><label for="billName">Name *</label><input id="billName" required maxlength="60" placeholder="e.g. Room rent, Internet"></div><div class="field"><label for="billAmount">Amount *</label><input id="billAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required></div><div class="field"><label for="billRepeat">Repeats</label><select id="billRepeat"><option value="monthly">Every month</option><option value="once">Once</option></select></div><div class="field"><label for="billDate">Next due date *</label><input id="billDate" type="date" required></div><div class="field"><label for="billCategory">Category</label><select id="billCategory"></select></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelBill">Cancel</button></div></form></div>
+ <div class="card"><div id="dueList"></div></div>
+ <div class="note">Reminders appear here and on Home when the app is open. The app cannot send phone notifications while it is closed. Tap <b>Mark paid</b> to record the expense and move a monthly bill to next month.</div>
+</section>
+
+<section class="view" id="categories">
+ <button class="btn sm back" data-view="more">‹ More</button>
+ <div class="sectionhead"><span class="muted small">Group your money your way.</span><button class="btn primary" id="addCatBtn">＋ Add category</button></div>
+ <div class="formbox hidden" id="catFormBox"><h3 id="catTitle">New category</h3><form id="catForm" class="formgrid"><input type="hidden" id="catId"><div class="field"><label for="catName">Name *</label><input id="catName" maxlength="45" required placeholder="e.g. Pet care"></div><div class="field"><label for="catType">Applies to</label><select id="catType"><option value="expense">Expense</option><option value="income">Income</option><option value="saving">Saving / investment</option></select></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelCat">Cancel</button></div></form></div>
+ <div class="grid" id="categoryLists"></div>
+ <div class="note">Deleting a category keeps its old transactions under the original name.</div>
+</section>
+
+<section class="view" id="backup">
+ <button class="btn sm back" data-view="more">‹ More</button>
+ <div class="grid">
+  <article class="card"><h3>Backup</h3><p class="muted small">Save everything to one file. Do this often: data lives only in this browser.</p><div class="actions"><button class="btn primary" id="exportBtn">Download backup</button><button class="btn" id="folderBtn">Choose folder</button><button class="btn" id="folderSaveBtn">Save to folder</button></div><div class="muted small" id="folderInfo" style="margin-top:9px">No folder selected.</div></article>
+  <article class="card"><h3>Restore</h3><p class="muted small">Replaces the data in this browser with a backup file.</p><input type="file" id="importFile" accept=".json,application/json" hidden><button class="btn" id="importBtn">Choose backup file</button></article>
+  <article class="card"><h3>Currency</h3><div class="actions" style="margin-top:10px"><select class="btn" id="currency"><option value="৳">BDT — ৳</option><option value="$">USD — $</option><option value="₹">INR — ₹</option><option value="€">EUR — €</option><option value="£">GBP — £</option></select><button class="btn" id="saveCurrency">Save</button></div></article>
+  <article class="card span2"><h3>Appearance</h3>
+   <div class="field" style="margin-top:10px;max-width:260px"><label for="theme">Mode</label><select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match my phone</option></select></div>
+   <div class="muted small" style="margin-top:14px;font-weight:650">Classic</div><div class="swatches" id="swStd"></div>
+   <div class="muted small" style="margin-top:8px;font-weight:650">Boys</div><div class="swatches" id="swBoys"></div>
+   <div class="muted small" style="margin-top:8px;font-weight:650">Girls</div><div class="swatches" id="swGirls"></div>
+  </article>
+  <article class="card"><h3>App lock</h3><p class="muted small" id="pinStatus">Ask for a PIN when the app opens.</p><div class="actions"><button class="btn primary" id="pinSetBtn">Set PIN</button><button class="btn danger hidden" id="pinOffBtn">Turn off</button></div></article>
+  <article class="card"><h3>Storage</h3><div class="row"><span class="muted">Used</span><b id="storageEstimate">Checking…</b></div><div class="row"><span class="muted">Status</span><b id="net">Local</b></div><div class="row"><span class="muted">Sent to a server</span><b class="green">Never</b></div><button class="btn" id="persistBtn" style="margin-top:8px">Keep storage persistent</button></article>
+  <article class="card"><h3>Delete everything</h3><p class="muted small">Removes all records from this browser. This cannot be undone.</p><button class="btn danger" id="clearBtn">Delete all data</button></article>
+ </div>
+ <div class="note">Browser storage is not encrypted. Use a device lock and keep backup files private. Each device has its own data; nothing syncs.</div>
+</section>
+</main></div>
+
+<!-- Add / edit transaction popup -->
+<div class="formbox hidden" id="txnForm" role="dialog" aria-modal="true" aria-labelledby="txnFormTitle">
+ <h3 id="txnFormTitle">Add transaction</h3>
+ <form id="txnFormEl" class="formgrid">
+  <input type="hidden" id="txnId">
+  <div class="field full"><div class="seg" id="typeSeg" style="margin:0;display:flex"><button type="button" data-type="expense" class="active" style="flex:1">Expense</button><button type="button" data-type="income" style="flex:1">Income</button><button type="button" data-type="saving" style="flex:1">Saving</button></div><select id="txnType" hidden><option value="expense">Expense</option><option value="income">Income</option><option value="saving">Saving / investment transfer</option></select></div>
+  <div class="chips field full" id="recentChips" style="margin:0"></div>
+  <div class="field full amountfield"><label for="txnAmount">Amount *</label><input id="txnAmount" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="0"></div>
+  <div class="field"><label for="txnCategory">Category *</label><select id="txnCategory" required></select></div>
+  <div class="field"><label for="txnDate">Date *</label><input id="txnDate" type="date" required><div class="datechips"><button type="button" class="chip" data-d="0">Today</button><button type="button" class="chip" data-d="-1">Yesterday</button></div></div>
+  <div class="field full"><label for="txnNote">Note</label><input id="txnNote" list="noteList" maxlength="180" placeholder="What was this for?" autocomplete="off"><datalist id="noteList"></datalist></div>
+  <div class="field"><label for="txnParty">Paid to / received from</label><input id="txnParty" maxlength="80"></div>
+  <div class="field"><label for="txnMethod">Payment method</label><select id="txnMethod"><option value="">—</option><option>Cash</option><option>Bank</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Card</option><option>Other</option></select></div>
+  <div class="field full actions"><button class="btn primary" type="submit" style="flex:1">Save</button><button class="btn" type="button" id="saveMore">Save &amp; add another</button><button class="btn" type="button" id="cancelTxn">Cancel</button></div>
+ </form>
+</div>
+<button class="fab" id="showTxnForm" aria-label="Add transaction">+</button>
+<nav class="mobile" id="mobileNav" aria-label="Main">
+ <button class="active" data-view="dashboard"><span class="ni">⌂</span>Home</button><button data-view="transactions"><span class="ni">⇄</span>Activity</button><button data-view="loans"><span class="ni">⇆</span>Loans</button><button data-view="budgets"><span class="ni">◎</span>Goals</button><button data-view="more"><span class="ni">⋯</span>More</button>
+</nav>
+<div class="formbox hidden" id="pinFormBox"><h3 id="pinTitle">Set a PIN</h3><form id="pinForm" class="formgrid"><div class="field full" id="pinCurWrap"><label for="pinCur">Current PIN</label><input id="pinCur" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></div><div class="field" id="pinNewWrap"><label for="pinNew">New PIN (4 to 6 digits)</label><input id="pinNew" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></div><div class="field" id="pinNew2Wrap"><label for="pinNew2">Repeat PIN</label><input id="pinNew2" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelPin">Cancel</button></div></form><div class="note">The PIN keeps other people out of the app. Your records are not encrypted on the phone itself. If you forget the PIN, the only way in is to erase the app data and restore a backup.</div></div>
+<div class="lock hidden" id="lock" role="dialog" aria-modal="true" aria-label="Enter PIN"><div class="lockbox"><div class="brand">Penny<span>wise</span></div><h2>Enter PIN</h2><div class="muted small" id="lockMsg">Your records are locked.</div><div class="dots" id="lockDots"></div><div class="keys" id="lockKeys"></div><button class="btn sm" id="forgotPin" style="margin-top:16px">Forgot PIN?</button></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body></html>
