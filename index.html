@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#f6f7f4"><meta name="description" content="Private offline-first money tracker">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pennywise"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
 <title>Pennywise — Personal Money Tracker</title>
+<script>try{var d=document.documentElement,t=localStorage.getItem("pw_theme"),p=localStorage.getItem("pw_palette");if(t==="system")t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";if(t)d.dataset.theme=t;if(p)d.dataset.palette=p;if(localStorage.getItem("pw_lock")==="1")d.classList.add("locked")}catch(e){}</script>
 <style>
 /* Layout: slim sidebar on desktop, bottom tabs on phone, one floating + for adding a transaction. */
 :root{color-scheme:light;--bg:#f6f7f4;--panel:#fff;--panel2:#f0f2ee;--text:#1b211d;--muted:#69726c;--line:#e6e9e3;--accent:#1d7a58;--accent-ink:#fff;--soft:#e4f1ea;--green:#1d7a58;--red:#c0443a;--yellow:#9a6a12;--shadow:0 1px 2px #1b211d0d,0 8px 24px #1b211d0d;--r:14px}
@@ -79,7 +80,7 @@ body:has(.formbox:not(.hidden))::before{content:"";position:fixed;inset:0;backgr
 .fab:hover{filter:brightness(1.07)}
 .mobile{display:none}
 .toast{display:none;position:fixed;z-index:60;bottom:96px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:11px 16px;border-radius:10px;box-shadow:var(--shadow);max-width:90vw;font-size:14px}.toast.show{display:block}
-#categoryLists{grid-template-columns:1fr}
+#categoryLists{grid-template-columns:minmax(0,1fr)}
 @media(max-width:760px){
  .app{display:block}aside{display:none}
  main{padding:18px 16px calc(120px + env(safe-area-inset-bottom))}
@@ -88,8 +89,8 @@ body:has(.formbox:not(.hidden))::before{content:"";position:fixed;inset:0;backgr
  .mobile button.active{color:var(--accent)}.mobile .ni{font-size:19px}
  .fab{bottom:calc(76px + env(safe-area-inset-bottom))}
  .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
- .grid{grid-template-columns:1fr}.hero .big{font-size:34px}
- .formgrid{grid-template-columns:1fr}.formbox{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:92dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+ .grid{grid-template-columns:minmax(0,1fr)}.hero .big{font-size:34px}
+ .formgrid{grid-template-columns:minmax(0,1fr)}.formbox{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:92dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
 }
 .tilebtn{text-align:left;width:100%;cursor:pointer;display:block;font:inherit;color:inherit}.tilebtn.row{display:flex}.tilebtn:hover{background:var(--panel2)}
 .back{margin-bottom:14px;color:var(--muted)}
@@ -122,6 +123,14 @@ body:has(.formbox:not(.hidden))::before{content:"";position:fixed;inset:0;backgr
 .pill{display:inline-block;font-size:11.5px;font-weight:650;padding:3px 9px;border-radius:999px;background:var(--panel2)}
 .pill.red{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}.pill.yellow{background:color-mix(in srgb,var(--yellow) 18%,transparent);color:var(--yellow)}
 .datechips{display:flex;gap:6px;margin-top:6px}.datechips .chip{padding:5px 11px;font-size:12px}
+html.locked .app,html.locked .fab,html.locked .mobile,html.locked .toast,html.locked .formbox{visibility:hidden}
+html.locked #lock.hidden{display:grid!important}
+/* long text always wraps inside its card */
+.grid>*,.stack>*,.card,.cardtop>*{min-width:0}
+.cardtop{flex-wrap:wrap}.cardtop h3{flex:1 1 140px;overflow-wrap:anywhere}
+.card h3,.card b,.card .muted,.metric,.row .grow{overflow-wrap:anywhere}
+.tag{white-space:normal;max-width:100%;text-align:center}
+.card .progress+div{overflow-wrap:anywhere}
 /* app feel */
 html{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 body{-webkit-touch-callout:none;touch-action:manipulation;padding-top:env(safe-area-inset-top)}
@@ -163,6 +172,7 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
 
 <section class="view active" id="dashboard">
  <div class="banner hidden" id="backupBanner"><span id="backupMsg"></span><button class="btn sm primary" id="bannerBackup">Download backup</button></div>
+ <button class="card tilebtn hidden" id="goalAlertCard" data-view="budgets" style="margin-bottom:14px"><div class="cardtop"><h3>Goal alerts</h3><span class="muted small">Open ›</span></div><div id="goalAlertList"></div></button>
  <button class="card tilebtn hidden" id="dueCard" data-view="reminders" style="margin-bottom:14px"><div class="cardtop"><h3 id="dueTitle">Due soon</h3><span class="muted small">Open ›</span></div><div id="dueHome"></div></button>
  <article class="card hero">
   <div class="muted small">Net this month · income minus expenses</div>

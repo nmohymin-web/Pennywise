@@ -134,7 +134,7 @@ function fillCategorySelects(){
   $("txnCategory").innerHTML=categories.filter(c=>c.type===type).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
   if(cur&&[...$("txnCategory").options].some(o=>o.value===cur))$("txnCategory").value=cur;
   const g=$("goalCategory").value;
-  $("goalCategory").innerHTML='<option value="">Not linked</option>'+categories.filter(c=>c.type==="expense"||c.type==="saving").map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  $("goalCategory").innerHTML=`<option value="">${$("goalType").value==="budget"?"All expenses (overall budget)":"Not linked (counts all savings)"}</option>`+categories.filter(c=>c.type==="expense"||c.type==="saving").map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
   $("goalCategory").value=g;
   const bc=$("billCategory").value;$("billCategory").innerHTML=categories.filter(c=>c.type==="expense").map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");if(bc)$("billCategory").value=bc;
 }
@@ -220,34 +220,68 @@ $("catForm").onsubmit=async e=>{
 };
 
 /* ---------- budgets & goals ---------- */
+let goalAlerts=[];
+function levelOf(p){return p>=100?100:p>=80?80:p>=50?50:0}
+function alertText(g,isBudget,spend,lv,pct){
+  if(isBudget||spend)return lv>=100?`${g.name}: limit reached or passed (${pct.toFixed(0)}%)`:`${g.name}: ${lv}% of the limit used`;
+  return lv>=100?`${g.name}: target reached`:`${g.name}: ${lv}% of the target saved`;
+}
 function renderGoals(goals,tx){
+  goalAlerts=[];
   const cardOf=g=>{
     const isBudget=g.type==="budget";
     const linked=categories.find(c=>c.id===g.category),spendTarget=!isBudget&&linked?.type==="expense";
     const current=isBudget?sum(monthTx(tx,monthNow()).filter(t=>t.type==="expense"&&(!g.category||t.category===g.category))):sum(tx.filter(t=>t.type===(spendTarget?"expense":"saving")&&(!g.category||t.category===g.category)));
     const pct=Math.min(100,current/g.amount*100),rawPct=current/g.amount*100;
-    const cls=isBudget?(rawPct>100?"over":rawPct>=80?"warn":""):"";
+    const cls=isBudget||spendTarget?(rawPct>100?"over":rawPct>=80?"warn":""):"";
+    const lv=levelOf(rawPct);
+    if(lv)goalAlerts.push({g,isBudget,spend:spendTarget,lv,pct:rawPct,key:g.id+"|"+(isBudget?monthNow():"all")});
+    const unlinked=!g.category&&(g.group||!isBudget);
     let hint="";
     if(isBudget){const left=g.amount-current;hint=left>=0?`${money(left)} left this month`:`Over budget by ${money(-left)}`}
     else{const left=g.amount-current;if(left<=0)hint="Target reached";else if(g.date){const now=new Date(),end=new Date(g.date+"T12:00:00");const months=Math.max(1,(end.getFullYear()-now.getFullYear())*12+end.getMonth()-now.getMonth());hint=end<now?`${money(left)} still to go (target date passed)`:`Save about ${money(left/months)} a month to reach it`}else hint=`${money(left)} still to go`}
-    return `<article class="card"><div class="cardtop"><h3>${esc(g.name)}</h3><span class="tag">${g.group?esc(g.group):isBudget?"Monthly budget":"Target"}${g.group?" · "+(isBudget?"Monthly budget":"Target"):""}${g.category?" · "+esc(catName(g.category)):""}</span></div><div class="metric">${money(current)} <span class="muted small">/ ${money(g.amount)}</span></div><div class="progress"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">${isBudget?"Used":spendTarget?"Spent":"Saved"} ${rawPct.toFixed(0)}% · ${esc(hint)}</div>${g.date?`<div class="muted small">Target date: ${dateLabel(g.date)}</div>`:""}<div class="actions" style="margin-top:10px"><button class="btn sm" data-edit-goal="${g.id}">Edit</button><button class="btn sm danger" data-del-goal="${g.id}">Delete</button></div></article>`;
+    return `<article class="card"><div class="cardtop"><h3>${esc(g.name)}</h3><span class="tag">${isBudget?"Monthly budget":"Target"}${g.category?" · "+esc(catName(g.category)):""}</span></div><div class="metric">${money(current)} <span class="muted small">/ ${money(g.amount)}</span></div><div class="progress"><i class="${cls}" style="width:${pct}%"></i></div><div class="muted small">${isBudget?"Used":spendTarget?"Spent":"Saved"} ${rawPct.toFixed(0)}% · ${esc(hint)}</div>${unlinked?`<div class="note" style="margin:8px 0 0">Not linked to a category, so this counts all ${isBudget?"expenses":"savings"}. Tap Edit and choose a category.</div>`:""}${g.date?`<div class="muted small">Target date: ${dateLabel(g.date)}</div>`:""}<div class="actions" style="margin-top:10px"><button class="btn sm" data-edit-goal="${g.id}">Edit</button><button class="btn sm danger" data-del-goal="${g.id}">Delete</button></div></article>`;
   };
   const secs={};goals.forEach(g=>{const k=g.type==="budget"?"Monthly budgets":(g.group||"Other targets");(secs[k]=secs[k]||[]).push(g)});
   const order=["Monthly budgets","Shopping","Savings — liquid","Savings — investment","Trips — domestic","Trips — international","Other targets"];
   $("goalList").innerHTML=goals.length?order.filter(k=>secs[k]).map(k=>`<div class="sechead"><h3>${esc(k)}</h3><span class="muted small">${secs[k].length}</span></div><div class="grid">${secs[k].map(cardOf).join("")}</div>`).join(""):'<div class="empty">No goals yet. Tap a shortcut above, such as Shopping or Trip, to add your first one.</div>';
+  fireGoalAlerts(goals);
   document.querySelectorAll("[data-edit-goal]").forEach(b=>b.onclick=()=>{const g=goals.find(x=>x.id===b.dataset.editGoal);if(!g)return;$("goalFormBox").classList.remove("hidden");fillCategorySelects();$("goalId").value=g.id;$("goalName").value=g.name;$("goalType").value=g.type;$("goalAmount").value=g.amount;$("goalCategory").value=g.category||"";$("goalGroup").value=g.group||"";$("goalDate").value=g.date||"";$("goalTitle").textContent="Edit budget or target";window.scrollTo({top:0,behavior:"smooth"})});
   document.querySelectorAll("[data-del-goal]").forEach(b=>b.onclick=async()=>{if(confirm("Delete this goal?")){await del("goals",b.dataset.delGoal);renderAll()}});
 }
+function fireGoalAlerts(goals){
+  const ids=new Set(goals.map(g=>g.id)),levels={...(settings.goalLevels||{})};let changed=false;
+  const fresh=[];
+  for(const a of goalAlerts){const prev=levels[a.key]||0;if(a.lv>prev)fresh.push(a)}
+  // levels that dropped (edits, new month) are reset silently so they can alert again
+  for(const k of Object.keys(levels)){const [gid]=k.split("|");const now=goalAlerts.find(a=>a.key===k);if(!ids.has(gid)||(!now&&levels[k])||(now&&now.lv<levels[k])){levels[k]=now?now.lv:0;changed=true}}
+  const locked=!$("lock").classList.contains("hidden");
+  $("goalAlertCard").classList.toggle("hidden",!goalAlerts.length);
+  $("goalAlertList").innerHTML=[...goalAlerts].sort((a,b)=>b.lv-a.lv).slice(0,3).map(a=>`<div class="row"><span class="grow">${esc(alertText(a.g,a.isBudget,a.spend,a.lv,a.pct))}<div class="progress" style="margin:6px 0 0"><i class="${(a.isBudget||a.spend)?(a.lv>=100?"over":a.lv>=80?"warn":""):""}" style="width:${Math.min(100,a.pct)}%"></i></div></span></div>`).join("");
+  if(fresh.length&&!locked&&settings.goalAlertsOn!==false){
+    for(const a of fresh)levels[a.key]=a.lv;changed=true;
+    const top=[...fresh].sort((x,y)=>y.lv-x.lv).slice(0,2).map(a=>alertText(a.g,a.isBudget,a.spend,a.lv,a.pct));
+    setTimeout(()=>toast(top.join("  ·  ")+(fresh.length>2?`  ·  +${fresh.length-2} more`:"")),400);
+  }
+  if(changed)saveSettings({goalLevels:levels});
+}
+const GROUP_CAT={"Shopping":/^shopping/i,"Trips — domestic":/travel|trip/i,"Trips — international":/travel|trip/i,"Savings — investment":/invest/i,"Savings — liquid":/savings account|emergency/i};
+function autoLink(){
+  if($("goalCategory").value)return;
+  const rx=GROUP_CAT[$("goalGroup").value];if(!rx)return;
+  const c=categories.find(x=>rx.test(x.name)&&(x.type==="expense"||x.type==="saving"));if(c)$("goalCategory").value=c.id;
+}
+$("goalGroup").onchange=autoLink;$("goalType").onchange=()=>{const v=$("goalCategory").value;fillCategorySelects();$("goalCategory").value=v};
 $("addGoalBtn").onclick=()=>{$("goalFormBox").classList.remove("hidden");$("goalForm").reset();$("goalId").value="";$("goalTitle").textContent="New budget or target";fillCategorySelects();$("goalName").focus()};
 document.querySelectorAll("#goalChips .chip").forEach(c=>c.onclick=()=>{
   $("goalFormBox").classList.remove("hidden");$("goalForm").reset();$("goalId").value="";fillCategorySelects();
   const a=c.dataset.area;
   if(a==="__budget"){$("goalType").value="budget";$("goalTitle").textContent="New monthly budget"}
-  else{$("goalType").value="target";$("goalGroup").value=a;$("goalName").value=a.replace(" — "," ");$("goalTitle").textContent="New target: "+a}
+  else{$("goalType").value="target";$("goalGroup").value=a;$("goalName").value=a.replace(" — "," ");autoLink();$("goalTitle").textContent="New target: "+a}
   $("goalAmount").focus();
 });
 $("cancelGoal").onclick=()=>$("goalFormBox").classList.add("hidden");
-$("goalForm").onsubmit=async e=>{e.preventDefault();const id=$("goalId").value||uid();await put("goals",{id,name:$("goalName").value.trim(),type:$("goalType").value,amount:Number($("goalAmount").value),category:$("goalCategory").value||"",group:$("goalGroup").value,date:$("goalDate").value});$("goalFormBox").classList.add("hidden");renderAll();toast("Goal saved.")};
+$("goalForm").onsubmit=async e=>{e.preventDefault();autoLink();const id=$("goalId").value||uid();await put("goals",{id,name:$("goalName").value.trim(),type:$("goalType").value,amount:Number($("goalAmount").value),category:$("goalCategory").value||"",group:$("goalGroup").value,date:$("goalDate").value});$("goalFormBox").classList.add("hidden");renderAll();toast("Goal saved.")};
 
 /* ---------- loans ---------- */
 function renderLoans(loans){
@@ -404,7 +438,7 @@ $("importFile").onchange=async e=>{
     for(const s of stores)for(const r of (p.data[s]||[]))if(!r||typeof r.id!=="string")throw 0;
     if(!confirm("Restore this backup? Current tracker data will be replaced."))return;
     for(const s of stores){await clearStore(s);for(const r of (p.data[s]||[]))await put(s,r)}
-    settings=(await all("settings")).find(x=>x.id==="main")||{};currency=settings.currency||"৳";$("currency").value=currency;applyLook();
+    settings=(await all("settings")).find(x=>x.id==="main")||{};currency=settings.currency||"৳";$("currency").value=currency;applyLook();lockFlag(!!settings.pinHash);
     await initDefaults();await renderAll();toast("Backup restored.");
   }catch{toast("Invalid or unsupported backup file.")}
 };
@@ -416,8 +450,8 @@ function syncBar(){const bg=getComputedStyle(document.documentElement).getProper
 const hashPin=async(pin,salt)=>{const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pin));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("")};
 let lockBuf="",fails=0,lockedUntil=0,hiddenAt=0,pinMode="set";
 function drawDots(){const n=settings.pinLen||4;$("lockDots").innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<lockBuf.length?"f":""}"></i>`).join("")}
-function showLock(){if(!settings.pinHash)return;lockBuf="";$("lockMsg").textContent="Your records are locked.";drawDots();$("lock").classList.remove("hidden");document.body.style.overflow="hidden"}
-function hideLock(){$("lock").classList.add("hidden");document.body.style.overflow="";lockBuf="";fails=0}
+function showLock(){if(!settings.pinHash)return;lockBuf="";$("lockMsg").textContent="Your records are locked.";drawDots();$("lock").classList.remove("hidden");document.documentElement.classList.add("locked");document.body.style.overflow="hidden"}
+function hideLock(){$("lock").classList.add("hidden");document.documentElement.classList.remove("locked");renderAll();document.body.style.overflow="";lockBuf="";fails=0}
 async function pressKey(k){
   if(Date.now()<lockedUntil){$("lockMsg").textContent=`Too many tries. Wait ${Math.ceil((lockedUntil-Date.now())/1000)}s.`;return}
   if(k==="del")lockBuf=lockBuf.slice(0,-1);else if(lockBuf.length<(settings.pinLen||4))lockBuf+=k;
@@ -434,7 +468,7 @@ document.addEventListener("keydown",e=>{if($("lock").classList.contains("hidden"
 document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(settings.pinHash&&hiddenAt&&Date.now()-hiddenAt>60000)showLock()});
 $("forgotPin").onclick=async()=>{
   if(!confirm("Erase ALL data in this app and remove the PIN? You can restore a backup file afterwards. This cannot be undone."))return;
-  for(const st of stores)await clearStore(st);settings={};currency="৳";await initDefaults();hideLock();applyLook();await renderAll();updatePinUI();toast("App data erased. You can restore a backup now.");
+  for(const st of stores)await clearStore(st);settings={};lockFlag(false);currency="৳";await initDefaults();hideLock();applyLook();await renderAll();updatePinUI();toast("App data erased. You can restore a backup now.");
 };
 function updatePinUI(){const on=!!settings.pinHash;$("pinStatus").textContent=on?"PIN is on. The app locks when you open it or return after a minute away.":"Ask for a PIN when the app opens.";$("pinSetBtn").textContent=on?"Change PIN":"Set PIN";$("pinOffBtn").classList.toggle("hidden",!on)}
 function openPin(mode){
@@ -451,12 +485,12 @@ $("pinSetBtn").onclick=()=>openPin("set");$("pinOffBtn").onclick=()=>openPin("of
 $("pinForm").onsubmit=async e=>{
   e.preventDefault();
   if(settings.pinHash&&await hashPin($("pinCur").value,settings.pinSalt)!==settings.pinHash){toast("Current PIN is wrong.");return}
-  if(pinMode==="off"){await saveSettings({pinHash:"",pinSalt:"",pinLen:0});toast("PIN turned off.")}
+  if(pinMode==="off"){await saveSettings({pinHash:"",pinSalt:"",pinLen:0});lockFlag(false);toast("PIN turned off.")}
   else{
     const a=$("pinNew").value,b=$("pinNew2").value;
     if(!/^[0-9]{4,6}$/.test(a)){toast("Use 4 to 6 digits.");return}
     if(a!==b){toast("The two PINs do not match.");return}
-    const salt=uid();await saveSettings({pinSalt:salt,pinHash:await hashPin(a,salt),pinLen:a.length});toast("PIN saved.");
+    const salt=uid();await saveSettings({pinSalt:salt,pinHash:await hashPin(a,salt),pinLen:a.length});lockFlag(true);toast("PIN saved.");
   }
   $("pinFormBox").classList.add("hidden");updatePinUI();
 };
@@ -464,12 +498,13 @@ $("pinForm").onsubmit=async e=>{
 const PALETTES=[["green","Forest","boys","#1d7a58"],["blue","Ocean","boys","#2563b8"],["slate","Charcoal","boys","#2f3a46"],["pink","Blossom","girls","#d6457f"],["lilac","Lilac","girls","#7a56d6"],["peach","Peach","girls","#e0663a"]];
 function themeSet(t){const a=t==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=a;$("theme").value=t;syncBar();themeIcons()}
 function paletteSet(p){if(!PALETTES.some(x=>x[0]===p))p="green";document.documentElement.dataset.palette=p;renderSwatches(p);syncBar()}
-function applyLook(){themeSet(settings.theme||"light");paletteSet(settings.palette||"green")}
+function applyLook(){themeSet(settings.theme||"light");paletteSet(settings.palette||"green");try{localStorage.setItem("pw_theme",settings.theme||"light");localStorage.setItem("pw_palette",settings.palette||"green")}catch{}}
+const lockFlag=on=>{try{on?localStorage.setItem("pw_lock","1"):localStorage.removeItem("pw_lock")}catch{}};
 // toggle icon follows the mode: moon in light mode (tap for dark), sun in dark mode (tap for light)
 function themeIcons(){const dark=document.documentElement.dataset.theme==="dark";$("themeBtnTop").textContent=dark?"☀":"☾";$("themeBtnTop").setAttribute("aria-label",dark?"Switch to light mode":"Switch to dark mode");$("themeBtn").textContent=dark?"☀ Light mode":"☾ Dark mode"}
-function renderSwatches(cur){for(const [box,g] of [["swBoys","boys"],["swGirls","girls"]])$(box).innerHTML=PALETTES.filter(p=>p[2]===g).map(p=>`<button class="sw ${p[0]===cur?"on":""}" data-p="${p[0]}" aria-label="${p[1]} theme"><i style="background:${p[3]}"></i>${p[1]}</button>`).join("");document.querySelectorAll(".sw").forEach(b=>b.onclick=async()=>{paletteSet(b.dataset.p);await saveSettings({palette:b.dataset.p})})}
-$("theme").onchange=async()=>{themeSet($("theme").value);await saveSettings({theme:$("theme").value})};
-$("themeBtnTop").onclick=$("themeBtn").onclick=async()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";themeSet(next);await saveSettings({theme:next})};
+function renderSwatches(cur){for(const [box,g] of [["swBoys","boys"],["swGirls","girls"]])$(box).innerHTML=PALETTES.filter(p=>p[2]===g).map(p=>`<button class="sw ${p[0]===cur?"on":""}" data-p="${p[0]}" aria-label="${p[1]} theme"><i style="background:${p[3]}"></i>${p[1]}</button>`).join("");document.querySelectorAll(".sw").forEach(b=>b.onclick=async()=>{paletteSet(b.dataset.p);try{localStorage.setItem("pw_palette",b.dataset.p)}catch{};await saveSettings({palette:b.dataset.p})})}
+$("theme").onchange=async()=>{themeSet($("theme").value);try{localStorage.setItem("pw_theme",$("theme").value)}catch{};await saveSettings({theme:$("theme").value})};
+$("themeBtnTop").onclick=$("themeBtn").onclick=async()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";themeSet(next);try{localStorage.setItem("pw_theme",next)}catch{};await saveSettings({theme:next})};
 async function updateStorage(){if(navigator.storage?.estimate){try{const e=await navigator.storage.estimate();$("storageEstimate").textContent=`${(e.usage/1048576).toFixed(2)} MB / ${(e.quota/1048576).toFixed(0)} MB`}catch{}}}
 $("persistBtn").onclick=async()=>{if(navigator.storage?.persist){const ok=await navigator.storage.persist();toast(ok?"Persistent storage granted.":"Browser did not grant persistent storage.")}else toast("Not supported by this browser.")};
 $("clearBtn").onclick=async()=>{if(confirm("Delete ALL Pennywise data from this browser? This cannot be undone. Export a backup first if needed.")){for(const s of stores)await clearStore(s);settings={};currency="৳";$("currency").value=currency;await initDefaults();renderAll();toast("App data cleared.")}};
@@ -482,10 +517,10 @@ if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWor
   try{
     db=await openDB();await initDefaults();
     settings=(await all("settings")).find(x=>x.id==="main")||{};
-    currency=settings.currency||"৳";$("currency").value=currency;applyLook();updatePinUI();if(settings.pinHash)showLock();
+    currency=settings.currency||"৳";$("currency").value=currency;applyLook();updatePinUI();lockFlag(!!settings.pinHash);if(settings.pinHash)showLock();else document.documentElement.classList.remove("locked");
     $("txnDate").value=today();$("loanDate").value=today();
     $("net").textContent=navigator.onLine?"Online · local storage":"Offline · local storage";
     const h=location.hash.slice(1);nav(titles[h]?h:"dashboard");
-  }catch(e){toast("Could not open local database. Try a current browser.")}
+  }catch(e){document.documentElement.classList.remove("locked");toast("Could not open local database. Try a current browser.")}
 })();
 })();
