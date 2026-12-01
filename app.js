@@ -88,7 +88,14 @@ async function renderAll(){
   categories.sort((x,y)=>ord(x.name)-ord(y.name)||x.name.localeCompare(y.name));
   const [tx,goals,loans,bills]=await Promise.all([all("transactions"),all("goals"),all("loans"),all("bills")]);
   txCache=tx;
+  $("freshBanner").classList.toggle("hidden",!!(tx.length||goals.length||loans.length||bills.length));backupLabel();
   renderDashboard(tx);renderTransactions(tx);renderCategories();renderGoals(goals,tx);renderLoans(loans);renderHome(tx,loans);renderReminders(bills,loans);renderRecents(tx);renderReports(tx);fillCategorySelects();renderRecurring();updateStorage();
+}
+function backupLabel(){
+  const last=settings.lastBackup?new Date(settings.lastBackup):null;
+  const days=last?Math.floor((Date.now()-last)/864e5):null;
+  const el=$("lastBk");el.textContent=days===null?"Never backed up":days===0?"Backed up today":`Last backup ${days} ${days===1?"day":"days"} ago`;
+  el.style.background=days===null||days>=3?"var(--soft)":"";
 }
 function backupBanner(tx){
   const box=$("backupBanner");
@@ -528,13 +535,18 @@ function renderPeriods(tx){
 /* ---------- backup / settings ---------- */
 const payload=()=>Promise.all(stores.map(async s=>[s,await all(s)])).then(entries=>({app:"Pennywise Money Tracker",formatVersion:1,createdAt:new Date().toISOString(),data:Object.fromEntries(entries)}));
 function downloadBlob(text,name,type){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-async function doBackup(){downloadBlob(JSON.stringify(await payload(),null,2),`pennywise-backup-${today()}.json`,"application/json");await saveSettings({lastBackup:new Date().toISOString()});renderAll();toast("Backup downloaded.")}
+async function doBackup(){downloadBlob(JSON.stringify(await payload(),null,2),`pennywise-backup-${today()}.json`,"application/json");await saveSettings({lastBackup:new Date().toISOString()});renderAll();toast(`Saved to your Downloads folder as pennywise-backup-${today()}.json. Keep a copy in Drive or WhatsApp too.`)}
 async function shareBackup(){
   const name=`pennywise-backup-${today()}.json`,text=JSON.stringify(await payload(),null,2),file=new File([text],name,{type:"application/json"});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"Pennywise backup"});await saveSettings({lastBackup:new Date().toISOString()});renderAll();toast("Backup shared.");return}catch(e){if(e.name==="AbortError")return}}
   await doBackup();
 }
-$("shareBtn").onclick=shareBackup;$("bannerBackup").onclick=shareBackup;$("exportBtn").onclick=doBackup;
+$("updateApp").onclick=async()=>{
+  if(!confirm("Load the newest version of the app? Your records are not touched."))return;
+  try{if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch{}
+  location.replace(location.pathname+"?u="+Date.now()+"#more");
+};
+$("shareBtn").onclick=shareBackup;$("mbSave").onclick=shareBackup;$("mbRestore").onclick=$("freshRestore").onclick=()=>$("importFile").click();$("bannerBackup").onclick=shareBackup;$("exportBtn").onclick=doBackup;
 $("importBtn").onclick=()=>$("importFile").click();
 $("importFile").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f)return;
@@ -601,7 +613,7 @@ $("pinForm").onsubmit=async e=>{
   $("pinFormBox").classList.add("hidden");updatePinUI();
 };
 
-const APP_VERSION="v14 - multi categories, goal breakdown, ask first";
+const APP_VERSION="v15 - simple backup, update button";
 const PALETTES=[["green","Classic","std","#1d7a58","#e3f1ea"],["blue","Ocean","boys","#2563eb","#e3ecfd"],["slate","Graphite","boys","#3f4a59","#e6e9ed"],["navy","Navy","boys","#1f3a6b","#e2e8f4"],["pink","Blossom","girls","#c2467a","#fbe3ec"],["lilac","Lilac","girls","#7a5cc7","#ece6fa"],["peach","Peach","girls","#d2693f","#fbe6da"]];
 const OLD_PALETTE={sport:"blue",exec:"navy",tech:"slate",funny:"blue",dreamy:"lilac",rosegold:"pink",bubbly:"pink",botanical:"peach"};
 function themeSet(t){const a=t==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=a;$("theme").value=t;syncBar();themeIcons()}

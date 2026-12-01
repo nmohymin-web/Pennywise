@@ -224,6 +224,7 @@ button:active{transform:var(--press,scale(.96))}
  <div class="banner hidden" id="backupBanner"><span id="backupMsg"></span><button class="btn sm primary" id="bannerBackup">Back up now</button></div>
  <button class="card tilebtn hidden" id="goalAlertCard" data-view="budgets" style="margin-bottom:14px"><div class="cardtop"><h3>Goal alerts</h3><span class="muted small">Open ›</span></div><div id="goalAlertList"></div></button>
  <button class="card tilebtn hidden" id="dueCard" data-view="reminders" style="margin-bottom:14px"><div class="cardtop"><h3 id="dueTitle">Due soon</h3><span class="muted small">Open ›</span></div><div id="dueHome"></div></button>
+ <div class="banner hidden" id="freshBanner"><span>No records yet. Lost your data or changed phones? Restore your backup file.</span><button class="btn sm primary" id="freshRestore">Restore backup</button></div>
  <article class="card hero">
   <div class="muted small">This month</div>
   <div class="stats four">
@@ -306,6 +307,12 @@ button:active{transform:var(--press,scale(.96))}
 
 <section class="view" id="more">
  <div class="stack">
+  <article class="card" id="moreBackup"><div class="cardtop"><h3>Your data</h3><span class="tag" id="lastBk">Never backed up</span></div>
+   <div class="muted small">Your records live only on this phone. Save a backup file now and then.</div>
+   <div class="actions" style="margin-top:12px"><button class="btn primary" id="mbSave">Save backup</button><button class="btn" id="mbRestore">Restore backup</button></div>
+   <div class="muted small" style="margin-top:10px" id="mbHelp">Save backup opens your phone's share menu: choose Drive, WhatsApp or Files to keep the file somewhere safe. Restore backup lets you pick that file again.</div>
+   <div class="actions" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px"><button class="btn" id="updateApp">Update app</button><span class="muted small grow" style="min-width:150px">Loads the newest version. Your records stay safe.</span></div>
+  </article>
   <button class="card tilebtn row" data-view="reminders"><span class="grow"><b>Bills &amp; reminders</b><div class="muted small" id="moreDue">Bills and loan due dates</div></span><span class="muted">›</span></button>
   <button class="card tilebtn row" data-view="recurring"><span class="grow"><b>Repeating entries</b><div class="muted small" id="moreRec">Salary, rent and other monthly entries, added after you confirm</div></span><span class="muted">›</span></button>
   <button class="card tilebtn row" data-view="categories"><span class="grow"><b>Categories</b><div class="muted small" id="moreCats">Rent, Food, Fund, Salary and more</div></span><span class="muted">›</span></button>
@@ -334,7 +341,7 @@ button:active{transform:var(--press,scale(.96))}
  <button class="btn sm back" data-view="more">‹ More</button>
  <div class="grid">
   <article class="card"><h3>Backup</h3><p class="muted small">Save everything to one file. Do this often: data lives only in this browser.</p><div class="actions"><button class="btn primary" id="exportBtn">Download backup</button><button class="btn" id="shareBtn">Share backup (WhatsApp, Drive)</button><button class="btn" id="folderBtn">Choose folder</button><button class="btn" id="folderSaveBtn">Save to folder</button></div><div class="muted small" id="folderInfo" style="margin-top:9px">No folder selected.</div></article>
-  <article class="card"><h3>Restore</h3><p class="muted small">Replaces the data in this browser with a backup file.</p><input type="file" id="importFile" accept=".json,application/json" hidden><button class="btn" id="importBtn">Choose backup file</button></article>
+  <article class="card"><h3>Restore</h3><p class="muted small">Replaces the data in this browser with a backup file.</p><input type="file" id="importFile" hidden><button class="btn" id="importBtn">Choose backup file</button></article>
   <article class="card"><h3>Currency</h3><div class="actions" style="margin-top:10px"><select class="btn" id="currency"><option value="৳">BDT — ৳</option><option value="$">USD — $</option><option value="₹">INR — ₹</option><option value="€">EUR — €</option><option value="£">GBP — £</option></select><button class="btn" id="saveCurrency">Save</button></div></article>
   <article class="card span2"><h3>Appearance</h3>
    <div class="field" style="margin-top:10px;max-width:260px"><label for="theme">Mode</label><select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match my phone</option></select></div>
