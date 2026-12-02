@@ -43,13 +43,15 @@ let loanSide="given",loanPerson=null;let range={k:"month",from:"",to:""},rrange=
 const titles={recurring:"Repeating entries",dashboard:"Home",transactions:"Activity",loans:"Loans",budgets:"Goals",more:"More",categories:"Categories",backup:"Backup & settings",reports:"Reports",reminders:"Bills & reminders"};
 // bottom-tab / sidebar buttons stay highlighted for every page in their group
 const groups={dashboard:["dashboard","loans"],more:["more","recurring","categories","backup","reminders","reports"]};
+function greeting(){const h=new Date().getHours();return h<5?"Good night":h<12?"Good morning":h<17?"Good afternoon":"Good evening"}
+function setHeader(v){const nm=(settings.name||"").trim();if(v==="dashboard"){$("viewTitle").textContent=greeting()+(nm?", "+nm:"");$("viewSub").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});$("viewSub").classList.remove("hidden")}else{$("viewTitle").textContent=titles[v];$("viewSub").textContent="";$("viewSub").classList.add("hidden")}}
 function closeForms(){document.querySelectorAll(".formbox:not(#recAskBox)").forEach(f=>f.classList.add("hidden"))}
 function nav(v){
   if(!titles[v])v="dashboard";
   closeForms();
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===v));
   document.querySelectorAll("[data-view]").forEach(x=>{const k=x.dataset.view;x.classList.toggle("active",x.closest("#mobileNav,#sideNav")?(groups[k]||[k]).includes(v):false)});
-  $("viewTitle").textContent=titles[v];
+  setHeader(v);
   if(location.hash.slice(1)!==v)history.replaceState(null,"","#"+v);
   window.scrollTo({top:0});
   renderAll();
@@ -67,6 +69,8 @@ const sum=a=>a.reduce((n,x)=>n+Number(x.amount||0),0);
 const monthTx=(tx,m)=>tx.filter(t=>t.date?.startsWith(m));
 const catName=id=>categories.find(c=>c.id===id)?.name||"Deleted category";
 const txCat=t=>t.categoryName||catName(t.category);
+const ICONS=[[/food|grocer|meal|restaurant|lunch|dinner|snack|eat/,"🍽"],[/transport|fuel|petrol|bus|taxi|uber|ride|car|fare/,"🚌"],[/shop|cloth|dress/,"🛍"],[/bill|electric|utilit|rent|internet|wifi|phone|recharge|gas/,"🧾"],[/health|medic|doctor|pharm/,"💊"],[/edu|school|book|tuition|course/,"📚"],[/salary|wage|business|pay|job/,"💼"],[/gift|donat|charity|zakat/,"🎁"],[/travel|trip|tour|hotel/,"✈"],[/loan|borrow|lend|debt/,"🤝"],[/pocket|allowance/,"👛"],[/saving|invest|emergency|fund/,"🐖"],[/entertain|movie|game|fun/,"🎬"]];
+const catIcon=t=>{const n=(txCat(t)||"").toLowerCase();for(const [r,i] of ICONS)if(r.test(n))return i;return t.type==="income"?"⬇":t.type==="saving"?"↗":"⬆"};
 const sign=t=>t.type==="income"?"+":t.type==="expense"?"−":"↗";
 const tone=t=>t.type==="income"?"green":t.type==="expense"?"red":"yellow";
 function breakdown(list){const by={};list.filter(t=>t.type==="expense").forEach(t=>{const n=txCat(t);by[n]=(by[n]||0)+Number(t.amount)});return Object.entries(by).sort((a,b)=>b[1]-a[1])}
@@ -78,7 +82,7 @@ function trendHTML(tx){
   const data=months.map(m=>{const l=monthTx(tx,m);return {m,inc:sum(l.filter(t=>t.type==="income")),exp:sum(l.filter(t=>t.type==="expense")),sav:sum(l.filter(t=>t.type==="saving"))}});
   const max=Math.max(1,...data.map(d=>Math.max(d.inc,d.exp,d.sav)));
   if(!tx.length)return '<div class="empty" style="margin-top:12px">Your monthly trend appears here once you add transactions.</div>';
-  return `<div class="trend" role="img" aria-label="Income, expenses and savings for the last six months">${data.map(d=>`<div class="tcol" title="${monthLabel(d.m)}: income ${money(d.inc)}, expenses ${money(d.exp)}, savings ${money(d.sav)}"><div class="tbars"><i class="ti" style="height:${d.inc/max*100}%"></i><i class="te" style="height:${d.exp/max*100}%"></i><i class="ts" style="height:${d.sav/max*100}%"></i></div><small>${monthLabel(d.m).split(" ")[0]}</small></div>`).join("")}</div><div class="legend"><span><b style="background:var(--green)"></b>Income</span><span><b style="background:var(--red)"></b>Expenses</span><span><b style="background:#3f7fd9"></b>Savings</span></div>`;
+  return `<div class="trend" role="img" aria-label="Income, expenses and savings for the last six months">${data.map(d=>`<div class="tcol" title="${monthLabel(d.m)}: income ${money(d.inc)}, expenses ${money(d.exp)}, savings ${money(d.sav)}"><div class="tbars"><i class="ti" style="height:${d.inc/max*100}%"></i><i class="te" style="height:${d.exp/max*100}%"></i><i class="ts" style="height:${d.sav/max*100}%"></i></div><small>${monthLabel(d.m).split(" ")[0]}</small></div>`).join("")}</div><div class="legend"><span><b style="background:var(--green)"></b>Income</span><span><b style="background:var(--red)"></b>Expenses</span><span><b style="background:var(--sav)"></b>Savings</span></div>`;
 }
 
 /* ---------- render ---------- */
@@ -109,7 +113,9 @@ function backupBanner(tx){
 function renderDashboard(tx){
   const m=monthTx(tx,monthNow()),inc=sum(m.filter(x=>x.type==="income")),exp=sum(m.filter(x=>x.type==="expense")),sav=sum(m.filter(x=>x.type==="saving"));
   $("mIncome").textContent=short(inc);$("mExpense").textContent=short(exp);$("mNet").textContent=short(inc-exp);
-  $("mNet").className=inc-exp>=0?"green":"red";$("mSavings").textContent=short(sav);
+  $("mSavings").textContent=short(sav);
+  {const [y,mo]=monthNow().split("-").map(Number);const pd=new Date(y,mo-2,1),pm=`${pd.getFullYear()}-${pad(pd.getMonth()+1)}`,pl=monthTx(tx,pm);
+   if(!pl.length)$("heroCmp").textContent="";else{const pn=sum(pl.filter(x=>x.type==="income"))-sum(pl.filter(x=>x.type==="expense")),df=(inc-exp)-pn;$("heroCmp").textContent=df===0?"Same as last month":(df>0?"▲ ":"▼ ")+short(Math.abs(df))+(df>0?" better":" lower")+" than last month"}}
   const sorted=breakdown(m);
   $("dashBreakdown").innerHTML=sorted.length?bars(sorted,exp,6):"No expenses recorded yet.";
   const recent=[...tx].sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0)).slice(0,5);
@@ -153,7 +159,7 @@ function renderTransactions(tx){
   let html="",last="";
   for(const t of list){
     if(t.date!==last){last=t.date;html+=`<div class="daylabel">${dateLabel(t.date)}</div>`}
-    html+=`<div class="row"><div class="grow"><b>${esc(t.note||txCat(t))}</b><div class="muted small">${esc([txCat(t),t.party,t.method].filter(Boolean).join(" · "))}</div></div><div class="right"><b class="amount ${tone(t)}">${sign(t)}${money(t.amount)}</b><div class="actions"><button class="btn sm" data-edit-txn="${t.id}">Edit</button><button class="btn sm danger" data-del-txn="${t.id}" aria-label="Delete transaction">Delete</button></div></div></div>`;
+    html+=`<div class="row"><span class="ico" aria-hidden="true">${catIcon(t)}</span><div class="grow"><b>${esc(t.note||txCat(t))}</b><div class="muted small">${esc([txCat(t),t.party,t.method].filter(Boolean).join(" · "))}</div></div><div class="right"><b class="amount ${tone(t)}">${sign(t)}${money(t.amount)}</b><div class="actions"><button class="btn sm" data-edit-txn="${t.id}">Edit</button><button class="btn sm danger" data-del-txn="${t.id}" aria-label="Delete transaction">Delete</button></div></div></div>`;
   }
   const totals="";
   $("txnTable").innerHTML=list.length?`<div class="card">${totals}${html}</div>`:'<div class="empty">No transactions here yet. Tap + to add one.</div>';
@@ -170,6 +176,8 @@ function fillCategorySelects(){
 function syncSeg(){document.querySelectorAll("#typeSeg button").forEach(b=>b.classList.toggle("active",b.dataset.type===$("txnType").value))}
 document.querySelectorAll("#typeSeg button").forEach(b=>b.onclick=()=>{$("txnType").value=b.dataset.type;syncSeg();$("txnCategory").value="";fillCategorySelects()});
 function showTxn(){setTimeout(()=>renderRecents(txCache),0);$("txnForm").classList.remove("hidden");$("txnFormEl").reset();$("txnId").value="";$("txnDate").value=today();$("txnType").value="expense";syncSeg();fillCategorySelects();$("txnFormTitle").textContent="Add transaction";$("txnAmount").focus()}
+$("navPlus").onclick=()=>$("showTxnForm").onclick();
+$("lockBtn").onclick=()=>showLock();
 $("showTxnForm").onclick=()=>{try{navigator.vibrate?.(8)}catch{}showTxn()};
 $("cancelTxn").onclick=()=>{keepOpen=false;$("txnForm").classList.add("hidden")};
 $("txnType").onchange=()=>{$("txnCategory").value="";fillCategorySelects()};
@@ -593,7 +601,7 @@ $("forgotPin").onclick=async()=>{
   if(!confirm("Erase ALL data in this app and remove the PIN? You can restore a backup file afterwards. This cannot be undone."))return;
   for(const st of stores)await clearStore(st);settings={};lockFlag(false);currency="৳";await initDefaults();hideLock();applyLook();await renderAll();updatePinUI();toast("App data erased. You can restore a backup now.");
 };
-function updatePinUI(){const on=!!settings.pinHash;$("pinStatus").textContent=on?"PIN is on. The app locks when you open it or return after a minute away.":"Ask for a PIN when the app opens.";$("pinSetBtn").textContent=on?"Change PIN":"Set PIN";$("pinOffBtn").classList.toggle("hidden",!on)}
+function updatePinUI(){const on=!!settings.pinHash;$("lockBtn").classList.toggle("hidden",!on);$("pinStatus").textContent=on?"PIN is on. The app locks when you open it or return after a minute away.":"Ask for a PIN when the app opens.";$("pinSetBtn").textContent=on?"Change PIN":"Set PIN";$("pinOffBtn").classList.toggle("hidden",!on)}
 function openPin(mode){
   if(!crypto?.subtle){toast("PIN lock needs a secure page (https). Use your installed app link.");return}
   pinMode=mode;$("pinForm").reset();$("pinFormBox").classList.remove("hidden");
@@ -618,16 +626,19 @@ $("pinForm").onsubmit=async e=>{
   $("pinFormBox").classList.add("hidden");updatePinUI();
 };
 
-const APP_VERSION="v16 - home & report layout, adjustable report time";
-const PALETTES=[["green","Classic","std","#1d7a58","#e3f1ea"],["blue","Ocean","boys","#2563eb","#e3ecfd"],["slate","Graphite","boys","#3f4a59","#e6e9ed"],["navy","Navy","boys","#1f3a6b","#e2e8f4"],["pink","Blossom","girls","#c2467a","#fbe3ec"],["lilac","Lilac","girls","#7a5cc7","#ece6fa"],["peach","Peach","girls","#d2693f","#fbe6da"]];
-const OLD_PALETTE={sport:"blue",exec:"navy",tech:"slate",funny:"blue",dreamy:"lilac",rosegold:"pink",bubbly:"pink",botanical:"peach"};
+const APP_VERSION="v17 - new look: Burgundy, Slate and Grey themes";
+const PALETTES=[["rose","Burgundy & Rose","#581C32","#D8A1A9"],["cyan","Slate & Cyan","#334155","#67E8F9"],["grey","Standard Grey","#374151","#d1d5db"]];
+const OLD_PALETTE={green:"rose",blue:"cyan",navy:"cyan",slate:"grey",pink:"rose",lilac:"rose",peach:"rose",sport:"cyan",exec:"cyan",tech:"grey",funny:"cyan",dreamy:"rose",rosegold:"rose",bubbly:"rose",botanical:"rose"};
 function themeSet(t){const a=t==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=a;$("theme").value=t;syncBar();themeIcons()}
-function paletteSet(p){p=OLD_PALETTE[p]||p;if(!PALETTES.some(x=>x[0]===p))p="green";document.documentElement.dataset.palette=p;renderSwatches(p);syncBar()}
-function applyLook(){const pal=OLD_PALETTE[settings.palette]||settings.palette||"green";themeSet(settings.theme||"light");paletteSet(pal);try{localStorage.setItem("pw_theme",settings.theme||"light");localStorage.setItem("pw_palette",pal)}catch{}}
+function paletteSet(p){p=OLD_PALETTE[p]||p;if(!PALETTES.some(x=>x[0]===p))p="rose";document.documentElement.dataset.palette=p;renderSwatches(p);syncBar()}
+function applyLook(){if($("userName"))$("userName").value=settings.name||"";const pal=OLD_PALETTE[settings.palette]||settings.palette||"rose";themeSet(settings.theme||"light");paletteSet(pal);try{localStorage.setItem("pw_theme",settings.theme||"light");localStorage.setItem("pw_palette",pal)}catch{}}
 const lockFlag=on=>{try{on?localStorage.setItem("pw_lock","1"):localStorage.removeItem("pw_lock")}catch{}};
 // toggle icon follows the mode: moon in light mode (tap for dark), sun in dark mode (tap for light)
 function themeIcons(){const dark=document.documentElement.dataset.theme==="dark";$("themeBtnTop").textContent=dark?"☀":"☾";$("themeBtnTop").setAttribute("aria-label",dark?"Switch to light mode":"Switch to dark mode");$("themeBtn").textContent=dark?"☀ Light mode":"☾ Dark mode"}
-function renderSwatches(cur){for(const [box,g] of [["swStd","std"],["swBoys","boys"],["swGirls","girls"]])if($(box))$(box).innerHTML=PALETTES.filter(p=>p[2]===g).map(p=>`<button class="sw ${p[0]===cur?"on":""}" data-p="${p[0]}" aria-label="${p[1]} theme"><i style="background:linear-gradient(135deg,${p[3]} 55%,${p[4]} 55%)"></i>${p[1]}</button>`).join("");{const g=$("swGirls");if(g&&!$("verTag")){const v=document.createElement("div");v.id="verTag";v.className="muted small";v.style.marginTop="10px";g.after(v)}if($("verTag"))$("verTag").textContent="App version: "+APP_VERSION}document.querySelectorAll(".sw").forEach(b=>b.onclick=async()=>{paletteSet(b.dataset.p);try{localStorage.setItem("pw_palette",b.dataset.p)}catch{};await saveSettings({palette:b.dataset.p})})}
+function renderSwatches(cur){if($("swStd"))$("swStd").innerHTML=PALETTES.map(p=>`<button class="sw ${p[0]===cur?"on":""}" data-p="${p[0]}" aria-label="${p[1]} theme"><i style="background:linear-gradient(135deg,${p[2]} 50%,${p[3]} 50%)"></i>${p[1]}</button>`).join("");
+  {const g=$("swStd");if(g&&!$("verTag")){const v=document.createElement("div");v.id="verTag";v.className="muted small";v.style.marginTop="10px";g.after(v)}if($("verTag"))$("verTag").textContent="App version: "+APP_VERSION}
+  document.querySelectorAll(".sw").forEach(b=>b.onclick=async()=>{paletteSet(b.dataset.p);try{localStorage.setItem("pw_palette",b.dataset.p)}catch{};await saveSettings({palette:b.dataset.p})})}
+$("userName").onchange=async()=>{await saveSettings({name:$("userName").value.trim()});setHeader(document.querySelector(".view.active")?.id||"dashboard")};
 $("theme").onchange=async()=>{themeSet($("theme").value);try{localStorage.setItem("pw_theme",$("theme").value)}catch{};await saveSettings({theme:$("theme").value})};
 $("themeBtnTop").onclick=$("themeBtn").onclick=async()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";themeSet(next);try{localStorage.setItem("pw_theme",next)}catch{};await saveSettings({theme:next})};
 async function updateStorage(){if(navigator.storage?.estimate){try{const e=await navigator.storage.estimate();$("storageEstimate").textContent=`${(e.usage/1048576).toFixed(2)} MB / ${(e.quota/1048576).toFixed(0)} MB`}catch{}}}

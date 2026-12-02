@@ -2,14 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6f7f4"><meta name="description" content="Private offline-first money tracker">
+<meta name="theme-color" content="#FFF8F8"><meta name="description" content="Private offline-first money tracker">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pennywise"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png">
 <title>Pennywise — Personal Money Tracker</title>
-<script>try{var d=document.documentElement,t=localStorage.getItem("pw_theme"),p=localStorage.getItem("pw_palette");p=({sport:"blue",exec:"navy",tech:"slate",funny:"blue",dreamy:"lilac",rosegold:"pink",bubbly:"pink",botanical:"peach"})[p]||p;if(t==="system")t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";if(t)d.dataset.theme=t;if(p)d.dataset.palette=p;if(localStorage.getItem("pw_lock")==="1")d.classList.add("locked")}catch(e){}</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem("pw_theme"),p=localStorage.getItem("pw_palette");p=({green:"rose",blue:"cyan",navy:"cyan",slate:"grey",pink:"rose",lilac:"rose",peach:"rose",sport:"cyan",exec:"cyan",tech:"grey",funny:"cyan",dreamy:"rose",rosegold:"rose",bubbly:"rose",botanical:"rose"})[p]||p;if(t==="system")t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";if(t)d.dataset.theme=t;if(p)d.dataset.palette=p;if(localStorage.getItem("pw_lock")==="1")d.classList.add("locked")}catch(e){}</script>
 <style>
 /* Layout: slim sidebar on desktop, bottom tabs on phone, one floating + for adding a transaction. */
-:root{color-scheme:light;--bg:#f6f7f4;--panel:#fff;--panel2:#f0f2ee;--text:#1b211d;--muted:#69726c;--line:#e6e9e3;--accent:#1d7a58;--accent-ink:#fff;--soft:#e4f1ea;--green:#1d7a58;--red:#c0443a;--yellow:#9a6a12;--shadow:0 1px 2px #1b211d0d,0 8px 24px #1b211d0d;--r:16px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",sans-serif;--fonth:var(--font);--fontn:var(--font);--fwh:700;--tt:none;--trk:-.01em;--rb:10px;--rt:999px;--rp:99px;--rf:50%;--bd:1px solid var(--line);--panel-solid:var(--panel);--inputbg:var(--bg);--accent2:var(--accent);--ink:var(--text);--bgimg:none}
-:root[data-theme=dark]{color-scheme:dark;--bg:#101412;--panel:#171c19;--panel2:#1f2622;--text:#e9eeea;--muted:#92a097;--line:#28312c;--accent:#5fc59a;--accent-ink:#0c1a13;--soft:#1c2c24;--green:#5fc59a;--red:#f08a80;--yellow:#e3b861;--shadow:0 1px 2px #0006,0 8px 24px #0004}
+:root{color-scheme:light;--r:18px;--bg:#FFF8F8;--panel:#fff;--panel2:#F7ECEE;--line:#F0E2E5;--text:#321B25;--muted:#8a6b77;--accent:#581C32;--accent-ink:#fff;--sec:#A64D68;--sec-ink:#fff;--hero:#581C32;--hero-ink:#fff;--soft:#F7ECEE;--inputbg:#FFF8F8;--green:#2f7d68;--red:#A64D68;--yellow:#9a6a12;--sav:#D8A1A9;--shadow:0 0 22px 2px rgba(0,0,0,.14),0 2px 6px rgba(0,0,0,.08);--shadow-s:0 0 12px 1px rgba(0,0,0,.09);--shadow-n:0 0 30px 4px rgba(0,0,0,.2),0 6px 14px rgba(0,0,0,.14)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1d1117;--panel:#28171f;--panel2:#341f29;--line:#3b2530;--text:#FFF0F3;--muted:#b995a2;--accent:#D8A1A9;--accent-ink:#321B25;--sec:#A64D68;--sec-ink:#fff;--hero:#581C32;--hero-ink:#fff;--soft:#341f29;--inputbg:#1d1117;--green:#7cc9ae;--red:#e58fa8;--yellow:#e3b861;--sav:#D8A1A9;--shadow:0 0 22px 2px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.35);--shadow-s:0 0 12px 1px rgba(0,0,0,.4);--shadow-n:0 0 30px 4px rgba(0,0,0,.65),0 6px 14px rgba(0,0,0,.5)}
+:root[data-palette=cyan]{--bg:#F1F5F9;--panel:#fff;--panel2:#E5EBF2;--line:#E2E8F0;--text:#1E293B;--muted:#64748b;--accent:#334155;--accent-ink:#fff;--sec:#0891B2;--sec-ink:#fff;--hero:#334155;--hero-ink:#fff;--soft:#E0F2F8;--inputbg:#F1F5F9;--green:#0f9d74;--red:#d9534f;--yellow:#9a6a12;--sav:#0891B2;--shadow:0 0 22px 2px rgba(0,0,0,.14),0 2px 6px rgba(0,0,0,.08);--shadow-s:0 0 12px 1px rgba(0,0,0,.09);--shadow-n:0 0 30px 4px rgba(0,0,0,.2),0 6px 14px rgba(0,0,0,.14)}
+:root[data-theme=dark][data-palette=cyan]{--bg:#0f172a;--panel:#1a2438;--panel2:#243049;--line:#2e3b52;--text:#F1F5F9;--muted:#94a3b8;--accent:#67E8F9;--accent-ink:#0f172a;--sec:#0891B2;--sec-ink:#fff;--hero:#334155;--hero-ink:#fff;--soft:#1b3347;--inputbg:#0f172a;--green:#5fd7ae;--red:#f2827f;--yellow:#e3b861;--sav:#67E8F9;--shadow:0 0 22px 2px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.35);--shadow-s:0 0 12px 1px rgba(0,0,0,.4);--shadow-n:0 0 30px 4px rgba(0,0,0,.65),0 6px 14px rgba(0,0,0,.5)}
+:root[data-palette=grey]{--bg:#F3F4F6;--panel:#fff;--panel2:#E9EBEE;--line:#E5E7EB;--text:#1f2328;--muted:#6b7280;--accent:#374151;--accent-ink:#fff;--sec:#4b5563;--sec-ink:#fff;--hero:#374151;--hero-ink:#fff;--soft:#E9EBEE;--inputbg:#F3F4F6;--green:#2f7d5b;--red:#c0463f;--yellow:#9a6a12;--sav:#6b7280;--shadow:0 0 22px 2px rgba(0,0,0,.14),0 2px 6px rgba(0,0,0,.08);--shadow-s:0 0 12px 1px rgba(0,0,0,.09);--shadow-n:0 0 30px 4px rgba(0,0,0,.2),0 6px 14px rgba(0,0,0,.14)}
+:root[data-theme=dark][data-palette=grey]{--bg:#111315;--panel:#1b1e21;--panel2:#25292d;--line:#2f3439;--text:#eceef0;--muted:#9aa1a9;--accent:#d1d5db;--accent-ink:#111315;--sec:#6b7280;--sec-ink:#fff;--hero:#343a40;--hero-ink:#fff;--soft:#25292d;--inputbg:#111315;--green:#6fcf9f;--red:#f08a80;--yellow:#e3b861;--sav:#9ca3af;--shadow:0 0 22px 2px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.35);--shadow-s:0 0 12px 1px rgba(0,0,0,.4);--shadow-n:0 0 30px 4px rgba(0,0,0,.65),0 6px 14px rgba(0,0,0,.5)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
@@ -141,42 +145,6 @@ button:active{transform:scale(.96)}.fab:active{transform:scale(.92)}
 }
 @media(display-mode:standalone){.footer{display:none}}
 @media(prefers-reduced-motion:no-preference){.view.active{animation:fade .18s ease}@keyframes fade{from{opacity:.4}to{opacity:1}}}
-:root[data-palette=blue]{--bg:#f3f6fa;--panel:#fff;--panel2:#e9eef5;--line:#dbe3ee;--accent:#2563eb;--accent-ink:#fff;--soft:#e3ecfd}
-:root[data-theme=dark][data-palette=blue]{--bg:#0c1118;--panel:#141b25;--panel2:#1b2431;--line:#263142;--accent:#6aa0ff;--accent-ink:#0b0b0b;--soft:#16243d}
-:root[data-palette=slate]{--bg:#f4f5f6;--panel:#fff;--panel2:#eceef0;--line:#dde0e4;--accent:#3f4a59;--accent-ink:#fff;--soft:#e6e9ed}
-:root[data-theme=dark][data-palette=slate]{--bg:#0e1012;--panel:#171a1e;--panel2:#1f2328;--line:#2b3038;--accent:#aab4c3;--accent-ink:#0b0b0b;--soft:#232830}
-:root[data-palette=navy]{--bg:#f4f5f8;--panel:#fff;--panel2:#eaedf3;--line:#d9dee8;--accent:#1f3a6b;--accent-ink:#fff;--soft:#e2e8f4}
-:root[data-theme=dark][data-palette=navy]{--bg:#0b1019;--panel:#121a28;--panel2:#192335;--line:#243148;--accent:#8fb0ee;--accent-ink:#0b0b0b;--soft:#18243d}
-:root[data-palette=pink]{--bg:#fcf5f7;--panel:#fff;--panel2:#f7ebef;--line:#efdce3;--accent:#c2467a;--accent-ink:#fff;--soft:#fbe3ec}
-:root[data-theme=dark][data-palette=pink]{--bg:#170e12;--panel:#21151a;--panel2:#2b1b22;--line:#3a2630;--accent:#f08bb4;--accent-ink:#0b0b0b;--soft:#3a1a29}
-:root[data-palette=lilac]{--bg:#f8f6fc;--panel:#fff;--panel2:#f0ecf8;--line:#e3dcf0;--accent:#7a5cc7;--accent-ink:#fff;--soft:#ece6fa}
-:root[data-theme=dark][data-palette=lilac]{--bg:#110e18;--panel:#191524;--panel2:#221c31;--line:#2f2742;--accent:#b9a1f5;--accent-ink:#0b0b0b;--soft:#272040}
-:root[data-palette=peach]{--bg:#fcf6f2;--panel:#fff;--panel2:#f8ede6;--line:#efdfd4;--accent:#d2693f;--accent-ink:#fff;--soft:#fbe6da}
-:root[data-theme=dark][data-palette=peach]{--bg:#16100c;--panel:#201813;--panel2:#2a2019;--line:#3a2d24;--accent:#f4a27c;--accent-ink:#0b0b0b;--soft:#3a2316}
-/* design language: every theme changes shapes, type, borders and shadows through these tokens */
-body{font-family:var(--font);background-color:var(--bg);background-image:var(--bgimg);background-size:cover;background-attachment:fixed}
-h1,h2,h3,.brand,.formbox>h3,.lockbox h2{font-family:var(--fonth);font-weight:var(--fwh);text-transform:var(--tt);letter-spacing:var(--trk)}
-h1{font-style:var(--h1s,normal)}
-.metric,.hero .big,.amount,.stats b,.right b,.barrow b{font-family:var(--fontn)}
-.brand span{color:var(--accent2)}
-.card{border:var(--bd);border-top:var(--bdt,var(--bd));border-left:var(--bdl,var(--bd));border-radius:var(--r);box-shadow:var(--shadow);-webkit-backdrop-filter:var(--blur,none);backdrop-filter:var(--blur,none)}
-.btn,.iconbtn,.field input,.field select,.field textarea,.search,select.btn,.chip{border:var(--bdi,1px solid var(--line))}
-.btn.primary{border-color:var(--bdp,var(--accent))}
-.btn,.iconbtn,.field input,.field select,.field textarea,.search,select.btn,.nav button{border-radius:var(--rb)}
-.seg{border-radius:calc(var(--rb) + 3px)}.seg button{border-radius:var(--rb)}
-.btn{box-shadow:var(--btnsh,none)}.btn.primary{box-shadow:var(--btnshp,var(--btnsh,none))}.btn:active{box-shadow:var(--btnsh-a,none)}
-button:active{transform:var(--press,scale(.96))}
-.field input,.field select,.field textarea,.search{background:var(--inputbg)}
-.tag,.pill,.chip{border-radius:var(--rt)}
-.bar,.progress,.bar>i,.progress i{border-radius:var(--rp)}
-.fab{border-radius:var(--rf);box-shadow:var(--fabsh,0 8px 24px #0000004d)}.fab:active{transform:var(--press,scale(.92))}
-.keys button{border-radius:var(--rf)}
-.formbox{background:var(--panel-solid);border:var(--bd);border-radius:var(--r)}
-.lock{background-color:var(--bg);background-image:var(--bgimg)}
-.mobile{background:color-mix(in srgb,var(--panel-solid) 94%,transparent)}
-.empty,.note,.banner{border-radius:calc(var(--rb) + 2px)}
-.toast{border-radius:var(--rb)}
-@media(max-width:760px){.formbox{border-radius:26px 26px 0 0}}
 .stats.four{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px;border-top:0;padding-top:6px}
 .stats.four div:last-child b{font-size:20px}
 .sidebtn.sel{outline:2px solid var(--accent);outline-offset:-2px}
@@ -205,7 +173,69 @@ button:active{transform:var(--press,scale(.96))}
 .stats.quad{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-top:0;padding-top:6px}
 .stats.quad>div{min-width:0;padding:0 4px;border-left:1px solid var(--line)}.stats.quad>div:first-child{border-left:0;padding-left:0}
 .stats.quad .small{font-size:11px;display:block}.stats.quad b{font-size:14px;line-height:1.2;overflow-wrap:anywhere}
-.tbars i.ts{background:#3f7fd9}
+/* ===== v17 redesign: flat colours, floating tiles with soft neutral shadow, pill bottom bar ===== */
+body{background:var(--bg);color:var(--text)}
+aside{border-right:0;background:var(--panel);box-shadow:var(--shadow)}
+.nav button.active{background:var(--soft);color:var(--accent)}
+.card,.formbox{border:0;border-radius:var(--r);box-shadow:var(--shadow)}
+.formbox{background:var(--panel);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.tilebtn:hover{background:var(--panel)}.tilebtn:active{background:var(--panel2)}
+.btn,.iconbtn,.field input,.field select,.field textarea,.search,select.btn{border-radius:12px}
+.btn,.iconbtn{background:var(--panel);box-shadow:var(--shadow-s);border-color:transparent}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.field input,.field select,.field textarea,.search{background:var(--inputbg);border:1px solid var(--line)}
+.chip{border:0;background:var(--panel);box-shadow:var(--shadow-s);border-radius:999px}
+.tag,.pill{border-radius:999px}
+.seg{background:var(--panel2);border-radius:14px}.seg button{border-radius:11px}.seg button.active{background:var(--panel);color:var(--text)}
+.bar,.progress,.bar>i,.progress i{border-radius:99px}
+.bar>i,.progress i{background:var(--sec)}
+.keys button{border:0;border-radius:50%;box-shadow:var(--shadow-s)}
+.sw i{border:3px solid var(--panel);box-shadow:var(--shadow-s)}.sw.on i{box-shadow:0 0 0 2.5px var(--accent)}
+.empty,.note,.banner{border-radius:14px}
+.banner{background:var(--soft)}
+.toast{border-radius:14px}
+.brand span{color:var(--sec)}
+/* greeting header */
+.top{align-items:flex-start;background:color-mix(in srgb,var(--bg) 90%,transparent)}
+.top .hl{min-width:0}.top .sub{margin-top:2px;font-size:13px}
+.top .tools{display:flex;gap:10px;align-items:center}
+.iconbtn{border-radius:50%;width:42px;height:42px}
+/* hero: Net in the primary colour */
+.card.hero{background:var(--hero);color:var(--hero-ink);box-shadow:var(--shadow-n);border-radius:22px;padding:20px}
+.hero .hlab{font-size:13px;opacity:.78}
+.hero .big{font-size:38px;font-weight:750;letter-spacing:-.03em;line-height:1.15;margin:2px 0 4px;overflow-wrap:anywhere}
+.hero .cmp{font-size:12.5px;opacity:.78;min-height:18px}
+.hero .minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.hero .minis>div{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 10px 11px;min-width:0}
+.hero .minis span{display:block;font-size:11.5px;opacity:.78}
+.hero .minis b{display:block;font-size:15px;margin-top:2px;overflow-wrap:anywhere;line-height:1.2}
+/* activity rows as floating tiles with a category icon */
+#txnTable .row{background:var(--panel);border-radius:16px;padding:12px 14px;margin-bottom:10px;border:0;box-shadow:var(--shadow-s);gap:12px}
+#txnTable .row:last-child{border:0}
+.ico{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:18px;flex:none}
+.daylabel{padding:14px 2px 8px}
+#txnTable>.card{background:none;box-shadow:none;padding:0;border-radius:0}
+/* sums on Activity/Reports use tiles */
+.trend .tbars i.ts{background:var(--sav)}
+.tbars i.ts{background:var(--sav)}
+.tbars i.i,.tbars i.inc{background:var(--green)}
+/* floating pill bottom bar with a centre + */
+.mobile .plus{display:none}
+@media(max-width:760px){
+ .fab{display:none}
+ .mobile{left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));border:0;border-radius:30px;padding:8px 8px;background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--shadow-n);align-items:center}
+ .mobile button{border-radius:20px;padding:6px 2px;min-height:48px}
+ .mobile button.active{background:var(--soft);color:var(--accent)}
+ .mobile .plus{display:grid;place-items:center;width:54px;height:54px;min-height:54px;border-radius:50%;background:var(--sec);color:var(--sec-ink);font-size:30px;line-height:1;padding:0;margin:-18px auto 0;box-shadow:var(--shadow-n)}
+ .mobile .plus:active{transform:scale(.92)}
+ main{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+ .toast{bottom:calc(110px + env(safe-area-inset-bottom))}
+ .hero .big{font-size:34px}
+}
+@media(min-width:761px){.fab{background:var(--sec);color:var(--sec-ink);box-shadow:var(--shadow-n)}}
+html.locked .mobile .plus{visibility:hidden}
+/* theme picker */
+.swatches{gap:14px}.sw{width:84px}.sw i{width:46px;height:46px}
 </style>
 </head>
 <body>
@@ -221,7 +251,7 @@ button:active{transform:var(--press,scale(.96))}
  <div class="sidefoot"><button class="btn" id="themeBtn" style="width:100%">☾ Dark mode</button></div>
 </aside>
 <main>
- <header class="top"><h1 id="viewTitle">Overview</h1><button class="iconbtn" id="themeBtnTop" aria-label="Toggle dark mode">☾</button></header>
+ <header class="top"><div class="hl"><h1 id="viewTitle">Home</h1><div class="sub muted" id="viewSub"></div></div><div class="tools"><button class="iconbtn hidden" id="lockBtn" aria-label="Lock app">🔒</button><button class="iconbtn" id="themeBtnTop" aria-label="Toggle dark mode">☾</button></div></header>
 
 <section class="view active" id="dashboard">
  <div class="banner hidden" id="backupBanner"><span id="backupMsg"></span><button class="btn sm primary" id="bannerBackup">Back up now</button></div>
@@ -229,12 +259,13 @@ button:active{transform:var(--press,scale(.96))}
  <button class="card tilebtn hidden" id="dueCard" data-view="reminders" style="margin-bottom:14px"><div class="cardtop"><h3 id="dueTitle">Due soon</h3><span class="muted small">Open ›</span></div><div id="dueHome"></div></button>
  <div class="banner hidden" id="freshBanner"><span>No records yet. Lost your data or changed phones? Restore your backup file.</span><button class="btn sm primary" id="freshRestore">Restore backup</button></div>
  <article class="card hero">
-  <div class="muted small">This month</div>
-  <div class="stats quad">
-   <div><span class="muted small">Net</span><b id="mNet">৳0</b></div>
-   <div><span class="muted small">Savings</span><b id="mSavings">৳0</b></div>
-   <div><span class="muted small">Income</span><b class="green" id="mIncome">৳0</b></div>
-   <div><span class="muted small">Spent</span><b class="red" id="mExpense">৳0</b></div>
+  <div class="hlab">Net · this month</div>
+  <div class="big" id="mNet">৳0</div>
+  <div class="cmp" id="heroCmp"></div>
+  <div class="minis">
+   <div><span>Savings</span><b id="mSavings">৳0</b></div>
+   <div><span>Income</span><b id="mIncome">৳0</b></div>
+   <div><span>Spent</span><b id="mExpense">৳0</b></div>
   </div>
  </article>
  <div class="grid pair" style="margin-bottom:14px">
@@ -350,9 +381,8 @@ button:active{transform:var(--press,scale(.96))}
   <article class="card"><h3>Currency</h3><div class="actions" style="margin-top:10px"><select class="btn" id="currency"><option value="৳">BDT — ৳</option><option value="$">USD — $</option><option value="₹">INR — ₹</option><option value="€">EUR — €</option><option value="£">GBP — £</option></select><button class="btn" id="saveCurrency">Save</button></div></article>
   <article class="card span2"><h3>Appearance</h3>
    <div class="field" style="margin-top:10px;max-width:260px"><label for="theme">Mode</label><select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Match my phone</option></select></div>
-   <div class="muted small" style="margin-top:14px;font-weight:650">Classic</div><div class="swatches" id="swStd"></div>
-   <div class="muted small" style="margin-top:8px;font-weight:650">Boys</div><div class="swatches" id="swBoys"></div>
-   <div class="muted small" style="margin-top:8px;font-weight:650">Girls</div><div class="swatches" id="swGirls"></div>
+   <div class="muted small" style="margin-top:14px;font-weight:650">Theme</div><div class="swatches" id="swStd"></div>
+   <div class="field" style="margin-top:12px;max-width:260px"><label for="userName">Your name (shown on Home)</label><input id="userName" maxlength="30" placeholder="Optional" autocomplete="off"></div>
   </article>
   <article class="card"><h3>App lock</h3><p class="muted small" id="pinStatus">Ask for a PIN when the app opens.</p><div class="actions"><button class="btn primary" id="pinSetBtn">Set PIN</button><button class="btn danger hidden" id="pinOffBtn">Turn off</button></div></article>
   <article class="card"><h3>Storage</h3><div class="row"><span class="muted">Used</span><b id="storageEstimate">Checking…</b></div><div class="row"><span class="muted">Status</span><b id="net">Local</b></div><div class="row"><span class="muted">Sent to a server</span><b class="green">Never</b></div><button class="btn" id="persistBtn" style="margin-top:8px">Keep storage persistent</button></article>
@@ -380,7 +410,7 @@ button:active{transform:var(--press,scale(.96))}
 </div>
 <button class="fab" id="showTxnForm" aria-label="Add transaction">+</button>
 <nav class="mobile" id="mobileNav" aria-label="Main">
- <button class="active" data-view="dashboard"><span class="ni">⌂</span>Home</button><button data-view="transactions"><span class="ni">⇄</span>Activity</button><button data-view="budgets"><span class="ni">◎</span>Goals</button><button data-view="more"><span class="ni">⋯</span>More</button>
+ <button class="active" data-view="dashboard"><span class="ni">⌂</span>Home</button><button data-view="transactions"><span class="ni">⇄</span>Activity</button><button class="plus" id="navPlus" aria-label="Add transaction">+</button><button data-view="budgets"><span class="ni">◎</span>Goals</button><button data-view="more"><span class="ni">⋯</span>More</button>
 </nav>
 <div class="formbox hidden" id="pinFormBox"><h3 id="pinTitle">Set a PIN</h3><form id="pinForm" class="formgrid"><div class="field full" id="pinCurWrap"><label for="pinCur">Current PIN</label><input id="pinCur" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></div><div class="field" id="pinNewWrap"><label for="pinNew">New PIN (4 to 6 digits)</label><input id="pinNew" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></div><div class="field" id="pinNew2Wrap"><label for="pinNew2">Repeat PIN</label><input id="pinNew2" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"></div><div class="field full actions"><button class="btn primary">Save</button><button class="btn" type="button" id="cancelPin">Cancel</button></div></form><div class="note">The PIN keeps other people out of the app. Your records are not encrypted on the phone itself. If you forget the PIN, the only way in is to erase the app data and restore a backup.</div></div>
 <div class="lock hidden" id="lock" role="dialog" aria-modal="true" aria-label="Enter PIN"><div class="lockbox"><div class="brand">Penny<span>wise</span></div><h2>Enter PIN</h2><div class="muted small" id="lockMsg">Your records are locked.</div><div class="dots" id="lockDots"></div><div class="keys" id="lockKeys"></div><button class="btn sm" id="forgotPin" style="margin-top:16px">Forgot PIN?</button></div></div>
