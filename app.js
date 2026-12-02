@@ -39,10 +39,10 @@ async function initDefaults(){
 
 /* ---------- helpers ---------- */
 const goalSel=new Set();const goalCats=g=>g.categories?.length?g.categories:(g.category?[g.category]:[]);
-let loanSide="given",loanPerson=null;let range={k:"month",from:"",to:""};
+let loanSide="given",loanPerson=null;let range={k:"month",from:"",to:""},rrange={k:"month",from:"",to:""};
 const titles={recurring:"Repeating entries",dashboard:"Home",transactions:"Activity",loans:"Loans",budgets:"Goals",more:"More",categories:"Categories",backup:"Backup & settings",reports:"Reports",reminders:"Bills & reminders"};
 // bottom-tab / sidebar buttons stay highlighted for every page in their group
-const groups={dashboard:["dashboard","loans"],more:["more","recurring","categories","backup","reminders"]};
+const groups={dashboard:["dashboard","loans"],more:["more","recurring","categories","backup","reminders","reports"]};
 function closeForms(){document.querySelectorAll(".formbox:not(#recAskBox)").forEach(f=>f.classList.add("hidden"))}
 function nav(v){
   if(!titles[v])v="dashboard";
@@ -72,12 +72,13 @@ const tone=t=>t.type==="income"?"green":t.type==="expense"?"red":"yellow";
 function breakdown(list){const by={};list.filter(t=>t.type==="expense").forEach(t=>{const n=txCat(t);by[n]=(by[n]||0)+Number(t.amount)});return Object.entries(by).sort((a,b)=>b[1]-a[1])}
 function bars(sorted,total,limit){return sorted.slice(0,limit||99).map(([n,v])=>`<div class="barrow"><span>${esc(n)}</span><div class="bar"><i style="width:${total?Math.max(2,v/total*100):0}%"></i></div><b>${money(v)}</b></div>`).join("")}
 
+function short(n){const a=Math.abs(n),sg=n<0?"-":"",f=x=>String(+x.toFixed(2));if(a>=1e7)return `${sg}${currency}${f(a/1e7)} Cr`;if(a>=1e5)return `${sg}${currency}${f(a/1e5)} L`;return money(n)}
 function trendHTML(tx){
   const months=monthList(6).reverse();
-  const data=months.map(m=>{const l=monthTx(tx,m);return {m,inc:sum(l.filter(t=>t.type==="income")),exp:sum(l.filter(t=>t.type==="expense"))}});
-  const max=Math.max(1,...data.map(d=>Math.max(d.inc,d.exp)));
+  const data=months.map(m=>{const l=monthTx(tx,m);return {m,inc:sum(l.filter(t=>t.type==="income")),exp:sum(l.filter(t=>t.type==="expense")),sav:sum(l.filter(t=>t.type==="saving"))}});
+  const max=Math.max(1,...data.map(d=>Math.max(d.inc,d.exp,d.sav)));
   if(!tx.length)return '<div class="empty" style="margin-top:12px">Your monthly trend appears here once you add transactions.</div>';
-  return `<div class="trend" role="img" aria-label="Income and expenses for the last six months">${data.map(d=>`<div class="tcol" title="${monthLabel(d.m)}: income ${money(d.inc)}, expenses ${money(d.exp)}"><div class="tbars"><i class="ti" style="height:${d.inc/max*100}%"></i><i class="te" style="height:${d.exp/max*100}%"></i></div><small>${monthLabel(d.m).split(" ")[0]}</small></div>`).join("")}</div><div class="legend"><span><b style="background:var(--green)"></b>Income</span><span><b style="background:var(--red)"></b>Expenses</span></div>`;
+  return `<div class="trend" role="img" aria-label="Income, expenses and savings for the last six months">${data.map(d=>`<div class="tcol" title="${monthLabel(d.m)}: income ${money(d.inc)}, expenses ${money(d.exp)}, savings ${money(d.sav)}"><div class="tbars"><i class="ti" style="height:${d.inc/max*100}%"></i><i class="te" style="height:${d.exp/max*100}%"></i><i class="ts" style="height:${d.sav/max*100}%"></i></div><small>${monthLabel(d.m).split(" ")[0]}</small></div>`).join("")}</div><div class="legend"><span><b style="background:var(--green)"></b>Income</span><span><b style="background:var(--red)"></b>Expenses</span><span><b style="background:#3f7fd9"></b>Savings</span></div>`;
 }
 
 /* ---------- render ---------- */
@@ -107,8 +108,8 @@ function backupBanner(tx){
 }
 function renderDashboard(tx){
   const m=monthTx(tx,monthNow()),inc=sum(m.filter(x=>x.type==="income")),exp=sum(m.filter(x=>x.type==="expense")),sav=sum(m.filter(x=>x.type==="saving"));
-  $("mIncome").textContent=money(inc);$("mExpense").textContent=money(exp);$("mNet").textContent=money(inc-exp);
-  $("mNet").className=inc-exp>=0?"green":"red";$("mSavings").textContent=money(sav);
+  $("mIncome").textContent=short(inc);$("mExpense").textContent=short(exp);$("mNet").textContent=short(inc-exp);
+  $("mNet").className=inc-exp>=0?"green":"red";$("mSavings").textContent=short(sav);
   const sorted=breakdown(m);
   $("dashBreakdown").innerHTML=sorted.length?bars(sorted,exp,6):"No expenses recorded yet.";
   const recent=[...tx].sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0)).slice(0,5);
@@ -126,17 +127,19 @@ function renderDashboard(tx){
   backupBanner(tx);
 }
 
-function rangeBounds(){
-  const n=new Date(),t=ymd(n),k=range.k;
+function rangeBounds(r=range){
+  const n=new Date(),t=ymd(n),k=r.k;
   if(k==="today")return [t,t];
   if(k==="7d"){const d=new Date(n);d.setDate(d.getDate()-6);return [ymd(d),t]}
   if(k==="month")return [t.slice(0,7)+"-01",t];
   if(k==="3m"){const d=new Date(n.getFullYear(),n.getMonth()-2,1);return [ymd(d),t]}
   if(k==="year")return [t.slice(0,4)+"-01-01",t];
-  if(k==="custom")return [range.from||"0000-01-01",range.to||"9999-12-31"];
+  if(k==="custom")return [r.from||"0000-01-01",r.to||"9999-12-31"];
   return ["0000-01-01","9999-12-31"];
 }
 const RANGES=[["today","Today"],["7d","7 days"],["month","This month"],["3m","3 months"],["year","This year"],["all","All"],["custom","Custom"]];
+const rangeLabel=(r)=>{const [f,t]=rangeBounds(r);return r.k==="all"?"All time":r.k==="custom"?`${f.startsWith("0000")?"Start":dateLabel(f)} – ${t.startsWith("9999")?"today":dateLabel(t)}`:`${dateLabel(f)} – ${dateLabel(t)}`};
+const chipsHTML=(r,attr)=>RANGES.map(([k,l])=>`<button class="chip ${r.k===k?"on":""}" ${attr}="${k}" style="${r.k===k?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${l}</button>`).join("");
 function renderTransactions(tx){
   const type=$("filterType").value||"all",q=($("txnSearch").value||"").trim().toLowerCase();
   $("rangeChips").innerHTML=RANGES.map(([k,l])=>`<button class="chip ${range.k===k?"on":""}" data-range="${k}" style="${range.k===k?"background:var(--accent);color:var(--accent-ink);border-color:var(--accent)":""}">${l}</button>`).join("");
@@ -145,8 +148,8 @@ function renderTransactions(tx){
   const [from,to]=rangeBounds();
   const list=tx.filter(t=>t.date>=from&&t.date<=to&&(type==="all"||t.type===type)&&(!q||[t.note,t.party,t.method,txCat(t)].join(" ").toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0));
   const inc=sum(list.filter(t=>t.type==="income")),exp=sum(list.filter(t=>t.type==="expense")),sav=sum(list.filter(t=>t.type==="saving"));
-  const label=range.k==="all"?"All time":range.k==="custom"?`${from.startsWith("0000")?"Start":dateLabel(from)} – ${to.startsWith("9999")?"today":dateLabel(to)}`:`${dateLabel(from)} – ${dateLabel(to)}`;
-  $("txnSum").innerHTML=`<article class="card" style="margin-bottom:14px"><div class="cardtop"><h3>Subtotal</h3><span class="tag">${esc(label)}</span></div><div class="stats four" style="padding-top:0"><div><span class="muted small">Income</span><b class="green">${money(inc)}</b></div><div><span class="muted small">Spent</span><b class="red">${money(exp)}</b></div><div><span class="muted small">Saved</span><b>${money(sav)}</b></div><div><span class="muted small">Net (income − spent)</span><b class="${inc-exp>=0?"green":"red"}">${money(inc-exp)}</b></div></div><div class="muted small" style="margin-top:8px">${list.length} ${list.length===1?"entry":"entries"}</div></article>`;
+  const label=rangeLabel(range),net=inc-exp;
+  $("txnSum").innerHTML=`<div class="muted small" style="margin:0 2px 8px">Subtotal · ${esc(label)} · ${list.length} ${list.length===1?"entry":"entries"}</div><div class="grid pair" style="margin-bottom:14px"><article class="card"><div class="muted small">Net (income − spent)</div><div class="metric ${net>=0?"green":"red"}" style="margin-top:6px">${money(net)}</div></article><article class="card"><div class="row" style="padding:2px 0"><span class="muted small">Income</span><b class="green">${short(inc)}</b></div><div class="row" style="padding:2px 0"><span class="muted small">Spent</span><b class="red">${short(exp)}</b></div><div class="row" style="padding:2px 0;border:0"><span class="muted small">Savings</span><b>${short(sav)}</b></div></article></div>`;
   let html="",last="";
   for(const t of list){
     if(t.date!==last){last=t.date;html+=`<div class="daylabel">${dateLabel(t.date)}</div>`}
@@ -437,9 +440,11 @@ $("recForm").onsubmit=async e=>{
 
 /* ---------- reports ---------- */
 function renderReports(tx){
-  const m=$("reportMonth").value||monthNow();
-  $("reportMonth").innerHTML=monthOptions(m,false);$("reportMonth").value=m;
-  const list=monthTx(tx,m),inc=sum(list.filter(t=>t.type==="income")),exp=sum(list.filter(t=>t.type==="expense")),sav=sum(list.filter(t=>t.type==="saving"));
+  $("rRangeChips").innerHTML=chipsHTML(rrange,"data-rrange");$("rCustom").classList.toggle("hidden",rrange.k!=="custom");
+  document.querySelectorAll("[data-rrange]").forEach(b=>b.onclick=()=>{rrange.k=b.dataset.rrange;renderAll()});
+  $("rLabel").textContent="Showing "+rangeLabel(rrange);
+  const [rf,rt]=rangeBounds(rrange),m=monthNow();
+  const list=tx.filter(t=>t.date>=rf&&t.date<=rt),inc=sum(list.filter(t=>t.type==="income")),exp=sum(list.filter(t=>t.type==="expense")),sav=sum(list.filter(t=>t.type==="saving"));
   $("rIncome").textContent=money(inc);$("rExpense").textContent=money(exp);$("rNet").textContent=money(inc-exp);$("rRate").textContent=inc?`${(sav/inc*100).toFixed(1)}%`:"—";
   const sorted=breakdown(list);
   $("reportBreakdown").innerHTML=sorted.length?bars(sorted,exp):"No expense data for this period.";
@@ -451,14 +456,14 @@ function renderReports(tx){
     if(exp>inc&&inc>0)tips.push("Expenses exceed recorded income. Check whether all income entries have been added and review your largest expense categories.");
     if(sorted[0])tips.push(`Your largest expense category is ${sorted[0][0]} at ${money(sorted[0][1])} (${(sorted[0][1]/exp*100).toFixed(0)}% of spending).`);
     const [y,mo]=m.split("-"),prev=new Date(+y,+mo-2,1),pm=`${prev.getFullYear()}-${pad(prev.getMonth()+1)}`,pe=sum(monthTx(tx,pm).filter(t=>t.type==="expense"));
-    if(pe>0)tips.push(`Compared with ${monthLabel(pm)}, spending is ${exp>=pe?"up":"down"} ${money(Math.abs(exp-pe))} (${Math.abs((exp-pe)/pe*100).toFixed(0)}%).`);
+    if(rrange.k==="month"&&pe>0)tips.push(`Compared with ${monthLabel(pm)}, spending is ${exp>=pe?"up":"down"} ${money(Math.abs(exp-pe))} (${Math.abs((exp-pe)/pe*100).toFixed(0)}%).`);
     if(sav>0)tips.push(`You recorded ${money(sav)} moved into savings or investments. This is tracked separately from spending.`);
     if(inc>exp&&sav===0)tips.push("There is positive cash flow after expenses. If you moved money into savings, record that transfer to track it.");
     tips.push("For accurate results, record small cash purchases, fees and irregular income too.");
   }
   $("tips").innerHTML=tips.map(t=>`<div class="row"><span>✦</span><span style="flex:1">${esc(t)}</span></div>`).join("");
 }
-$("reportMonth").onchange=renderAll;
+$("rFrom").onchange=()=>{rrange.from=$("rFrom").value;renderAll()};$("rTo").onchange=()=>{rrange.to=$("rTo").value;renderAll()};
 $("periodCat").onchange=()=>{saveSettings({periodCat:$("periodCat").value});renderAll()};
 /* ---------- bills & reminders ---------- */
 const dayDiff=ds=>Math.round((new Date(ds+"T12:00:00")-new Date(today()+"T12:00:00"))/864e5);
@@ -613,7 +618,7 @@ $("pinForm").onsubmit=async e=>{
   $("pinFormBox").classList.add("hidden");updatePinUI();
 };
 
-const APP_VERSION="v15 - simple backup, update button";
+const APP_VERSION="v16 - home & report layout, adjustable report time";
 const PALETTES=[["green","Classic","std","#1d7a58","#e3f1ea"],["blue","Ocean","boys","#2563eb","#e3ecfd"],["slate","Graphite","boys","#3f4a59","#e6e9ed"],["navy","Navy","boys","#1f3a6b","#e2e8f4"],["pink","Blossom","girls","#c2467a","#fbe3ec"],["lilac","Lilac","girls","#7a5cc7","#ece6fa"],["peach","Peach","girls","#d2693f","#fbe6da"]];
 const OLD_PALETTE={sport:"blue",exec:"navy",tech:"slate",funny:"blue",dreamy:"lilac",rosegold:"pink",bubbly:"pink",botanical:"peach"};
 function themeSet(t){const a=t==="system"?(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=a;$("theme").value=t;syncBar();themeIcons()}
